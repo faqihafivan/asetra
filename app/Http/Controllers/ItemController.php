@@ -6,24 +6,26 @@ use App\Http\Requests\StoreItemRequest;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Location;
+use App\Services\ActivityLogService;
+use App\Services\MediaGalleryService;
+use App\Services\QrCodeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ItemController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
-        $query = Item::with(['category', 'location']);
+        $query = Item::with(['category', 'location'])->withCount('assetUnits');
 
-        // Search Filter
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('code', 'like', "%{$search}%")
                   ->orWhere('brand', 'like', "%{$search}%")
@@ -31,109 +33,128 @@ class ItemController extends Controller
             });
         }
 
-        // Category Filter
+        if ($request->filled('item_type')) {
+            $query->where('item_type', $request->item_type);
+        }
+
         if ($request->filled('category_id')) {
             $query->where('category_id', $request->category_id);
         }
 
-        // Location Filter
         if ($request->filled('location_id')) {
             $query->where('location_id', $request->location_id);
         }
 
-        // Low Stock Filter (stok <= min_stock)
         if ($request->boolean('low_stock')) {
-            $query->whereColumn('stock', '<=', 'min_stock');
+            $query->whereIn('item_type', ['atk', 'bahan_praktik'])
+                  ->whereColumn('stock', '<=', 'min_stock');
         }
 
         $items = $query->latest()->paginate(10)->withQueryString();
-        $categories = Category::all();
-        $locations = Location::all();
+        $categories = Category::orderBy('name')->get();
+        $locations = Location::orderBy('name')->get();
 
         return view('items.index', compact('items', 'categories', 'locations'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
-        $categories = Category::all();
-        $locations = Location::all();
+        $categories = Category::orderBy('name')->get();
+        $locations = Location::orderBy('name')->get();
 
         return view('items.create', compact('categories', 'locations'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreItemRequest $request): RedirectResponse
-    {
+    public function store(
+        StoreItemRequest $request,
+        MediaGalleryService $mediaGalleryService,
+        ActivityLogService $logService
+    ): RedirectResponse {
         $validated = $request->validated();
-        
-        // Automatic Code Generation
         $validated['code'] = Item::generateCode();
+        $validated['kir_group'] = $validated['kir_group'] ?? 'utama';
 
-        // Handle Photo Upload
-        if ($request->hasFile('photo')) {
-            $path = $request->file('photo')->store('items', 'public');
-            $validated['photo_path'] = 'storage/' . $path;
-        }
+        $item = DB::transaction(function () use ($validated, $request, $mediaGalleryService, $logService) {
+            $item = Item::create(collect($validated)->except('photo')->toArray());
 
-        Item::create($validated);
+            if ($request->hasFile('photo')) {
+                $media = $mediaGalleryService->storePhoto(
+                    $request->file('photo'),
+                    'aset',
+                    "Katalog {$item->name}",
+                    Auth::id(),
+                    [
+                        'sub_folder' => 'katalog-barang',
+                        'item_name' => $item->name,
+                        'watermark_label' => $item->code,
+                        'mediable' => $item,
+                        'item_id' => $item->id,
+                        'location_id' => $item->location_id,
+                    ]
+                );
+                $item->update(['photo_path' => $media->file_path]);
+            }
+
+            $logService->log('item.create', "Menambahkan katalog barang {$item->name} ({$item->code}) tipe {$item->item_type}", $item);
+
+            return $item;
+        });
+
+        Cache::forget('asetra.low_stock_count');
 
         return redirect()->route('items.index')
-            ->with('success', 'Barang berhasil ditambahkan dengan kode: ' . $validated['code']);
+            ->with('success', 'Barang berhasil ditambahkan dengan kode: ' . $item->code);
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Item $item): View
     {
-        // Load relationships and transaction history
         $item->load([
-            'category', 
-            'location', 
+            'category',
+            'location',
             'procurementItems.procurement.supplier',
-            'procurementItems.procurement.fundingSource',
-            'itemExits.creator'
+            'procurementItems.fundingSource',
+            'itemExits.creator',
+            'itemExits.location',
+            'assetUnits.location',
+            'assetUnits.fundingSource',
         ]);
 
-        // Get purchase history (procurements)
         $purchaseHistory = $item->procurementItems()
+            ->with(['procurement.supplier', 'fundingSource'])
             ->latest()
             ->paginate(5, ['*'], 'purchase_page');
 
-        // Get exit history
         $exitHistory = $item->itemExits()
+            ->with(['location', 'creator'])
             ->latest()
             ->paginate(5, ['*'], 'exit_page');
 
-        // Calculate chronological stock levels for Chart.js
-        $purchases = $item->procurementItems()->with('procurement')->get()->map(function($pi) {
+        $assetUnits = $item->assetUnits()
+            ->with(['location', 'fundingSource'])
+            ->orderBy('asset_code')
+            ->paginate(10, ['*'], 'unit_page');
+
+        $purchases = $item->procurementItems()->with('procurement')->get()->map(function ($pi) {
             return [
                 'date' => $pi->procurement->date,
                 'qty' => $pi->quantity,
-                'type' => 'in'
+                'type' => 'in',
             ];
         });
 
-        $exits = $item->itemExits()->get()->map(function($ie) {
+        $exits = $item->itemExits()->get()->map(function ($ie) {
             return [
                 'date' => $ie->date,
                 'qty' => $ie->quantity,
-                'type' => 'out'
+                'type' => 'out',
             ];
         });
 
         $history = $purchases->concat($exits)->sortBy('date');
-
         $currentStock = 0;
         $chartLabels = [];
         $chartValues = [];
 
-        // Add starting point
         if ($history->isNotEmpty()) {
             $firstTrxDate = $history->first()['date'];
             $chartLabels[] = date('d M Y', strtotime($firstTrxDate . ' -1 day'));
@@ -144,75 +165,89 @@ class ItemController extends Controller
         }
 
         foreach ($history as $trx) {
-            if ($trx['type'] === 'in') {
-                $currentStock += $trx['qty'];
-            } else {
-                $currentStock -= $trx['qty'];
-            }
+            $currentStock += $trx['type'] === 'in' ? $trx['qty'] : -$trx['qty'];
             $chartLabels[] = date('d M Y', strtotime($trx['date']));
             $chartValues[] = $currentStock;
         }
 
-        return view('items.show', compact('item', 'purchaseHistory', 'exitHistory', 'chartLabels', 'chartValues'));
+        return view('items.show', compact('item', 'purchaseHistory', 'exitHistory', 'assetUnits', 'chartLabels', 'chartValues'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Item $item): View
     {
-        $categories = Category::all();
-        $locations = Location::all();
+        $categories = Category::orderBy('name')->get();
+        $locations = Location::orderBy('name')->get();
 
         return view('items.edit', compact('item', 'categories', 'locations'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(StoreItemRequest $request, Item $item): RedirectResponse
-    {
+    public function update(
+        StoreItemRequest $request,
+        Item $item,
+        MediaGalleryService $mediaGalleryService,
+        ActivityLogService $logService
+    ): RedirectResponse {
         $validated = $request->validated();
+        $validated['kir_group'] = $validated['kir_group'] ?? 'utama';
+        $oldPhotoPath = $item->photo_path;
+        $hasNewPhoto = $request->hasFile('photo');
 
-        // Handle Photo Upload
-        if ($request->hasFile('photo')) {
-            // Delete old photo if exists
-            if ($item->photo_path) {
-                $oldPath = str_replace('storage/', '', $item->photo_path);
-                Storage::disk('public')->delete($oldPath);
+        DB::transaction(function () use ($validated, $request, $item, $hasNewPhoto, $mediaGalleryService, $logService) {
+            if ($hasNewPhoto) {
+                $media = $mediaGalleryService->storePhoto(
+                    $request->file('photo'),
+                    'aset',
+                    "Katalog {$item->name}",
+                    Auth::id(),
+                    [
+                        'sub_folder' => 'katalog-barang',
+                        'item_name' => $item->name,
+                        'watermark_label' => $item->code,
+                        'mediable' => $item,
+                        'item_id' => $item->id,
+                        'location_id' => $item->location_id,
+                    ]
+                );
+                $validated['photo_path'] = $media->file_path;
             }
 
-            $path = $request->file('photo')->store('items', 'public');
-            $validated['photo_path'] = 'storage/' . $path;
-        }
+            $item->update(collect($validated)->except('photo')->toArray());
+            $logService->log('item.update', "Memperbarui katalog barang {$item->name} ({$item->code})", $item);
+        });
 
-        $item->update($validated);
+        if ($hasNewPhoto && $oldPhotoPath) {
+            Storage::disk('public')->delete(str_replace('storage/', '', $oldPhotoPath));
+        }
+        Cache::forget('asetra.low_stock_count');
 
         return redirect()->route('items.index')
             ->with('success', 'Barang berhasil diperbarui.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Item $item): RedirectResponse
+    public function destroy(Item $item, ActivityLogService $logService): RedirectResponse
     {
-        // We can soft delete the item. Note: we don't delete the physical photo file during soft delete
-        // to preserve integrity in case of restoration.
-        $item->delete();
+        if ($item->assetUnits()->exists()) {
+            return redirect()->route('items.index')
+                ->with('error', 'Barang tidak dapat dihapus karena sudah memiliki unit aset ber-KIR.');
+        }
+
+        DB::transaction(function () use ($item, $logService) {
+            $item->delete();
+            $logService->log('item.delete', "Menghapus katalog barang {$item->name} ({$item->code})", $item);
+        });
+
+        Cache::forget('asetra.low_stock_count');
 
         return redirect()->route('items.index')
-            ->with('success', 'Barang berhasil dihapus (Soft Delete).');
+            ->with('success', 'Barang berhasil dihapus.');
     }
 
-    /**
-     * Print inventory label / sticker (KIR) for the item.
-     */
-    public function printLabel(Request $request, Item $item): View
+    public function printLabel(Request $request, Item $item, QrCodeService $qrCodeService): View
     {
         $item->load(['category', 'location']);
         $quantity = max(1, intval($request->query('qty', 1)));
-        
-        return view('items.print-label', compact('item', 'quantity'));
+        $qrCodeDataUri = $qrCodeService->generateBase64Png(route('items.show', $item->id), 150, 4);
+
+        return view('items.print-label', compact('item', 'quantity', 'qrCodeDataUri'));
     }
 }

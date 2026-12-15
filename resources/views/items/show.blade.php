@@ -75,12 +75,20 @@
                             <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->category->name }}</span>
                         </div>
                         <div>
-                            <span class="block text-xs text-gray-400">Lokasi Penyimpanan</span>
-                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->location->name }}</span>
+                            <span class="block text-xs text-gray-400">Lokasi Default</span>
+                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->location?->name ?? '-' }}</span>
                         </div>
                         <div>
-                            <span class="block text-xs text-gray-400">Merk / Brand</span>
-                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->brand ?: '-' }}</span>
+                            <span class="block text-xs text-gray-400">Tipe &amp; Grup KIR</span>
+                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ \App\Models\Item::ITEM_TYPES[$item->item_type] ?? $item->item_type }} ({{ ucfirst($item->kir_group ?? 'utama') }})</span>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-gray-400">Merk / Model</span>
+                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->brand ?: '-' }} {{ $item->model_type ? '/ ' . $item->model_type : '' }}</span>
+                        </div>
+                        <div>
+                            <span class="block text-xs text-gray-400">Ukuran / Bahan</span>
+                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $item->size ?: '-' }} / {{ $item->material ?: '-' }}</span>
                         </div>
                         <div>
                             <span class="block text-xs text-gray-400">Terdaftar Pada</span>
@@ -102,6 +110,42 @@
 
             <!-- RIGHT COLUMN: CHART & HISTORY (2/3 width) -->
             <div class="space-y-6 lg:col-span-2">
+                @if($item->isAsset())
+                <div class="bg-white dark:bg-gray-800 shadow rounded-xl p-5 border border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase">Daftar Unit Aset Ber-Kode Unik ({{ $assetUnits->total() }})</h3>
+                        <a href="{{ route('asset_units.index', ['search' => $item->name]) }}" class="text-xs text-blue-600 hover:underline font-semibold">Lihat Semua Unit &rarr;</a>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
+                            <thead class="bg-gray-50 dark:bg-gray-700/50">
+                                <tr>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-500 uppercase">Kode Unit</th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-500 uppercase">Ruangan</th>
+                                    <th class="px-3 py-2 text-left font-semibold text-gray-500 uppercase">Dana / Thn</th>
+                                    <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">Kondisi</th>
+                                    <th class="px-3 py-2 text-center font-semibold text-gray-500 uppercase">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                                @forelse($assetUnits as $unit)
+                                    <tr>
+                                        <td class="px-3 py-2 font-mono font-bold text-blue-600"><a href="{{ route('asset_units.show', $unit) }}" class="hover:underline">{{ $unit->asset_code }}</a></td>
+                                        <td class="px-3 py-2">{{ $unit->location?->name }}</td>
+                                        <td class="px-3 py-2">{{ $unit->fundingSource?->name ?? '-' }} ({{ $unit->purchase_year }})</td>
+                                        <td class="px-3 py-2 text-center font-bold">{{ $unit->condition }}</td>
+                                        <td class="px-3 py-2 text-center">{{ ucfirst($unit->availability_status) }}</td>
+                                    </tr>
+                                @empty
+                                    <tr><td colspan="5" class="px-3 py-4 text-center text-gray-400">Belum ada unit aset tercatat.</td></tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3">{{ $assetUnits->links() }}</div>
+                </div>
+                @endif
+
                 <!-- Stock Graph Card -->
                 <div class="bg-white dark:bg-gray-800 shadow rounded-xl p-5 border border-gray-200 dark:border-gray-700">
                     <h3 class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase mb-4">Grafik Trend Pergerakan Stok</h3>
@@ -138,7 +182,7 @@
                                             {{ $pi->procurement->supplier->name }}
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap text-gray-700 dark:text-gray-300">
-                                            {{ $pi->procurement->fundingSource->name }}
+                                            {{ $pi->fundingSource?->name ?? $pi->procurement->fundingSource?->name ?? '-' }}
                                         </td>
                                         <td class="px-4 py-3 whitespace-nowrap font-bold text-gray-900 dark:text-white">
                                             +{{ $pi->quantity }}
@@ -214,8 +258,7 @@
         </div>
     </div>
 
-    <!-- Chart.js Script Integration -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Local Chart.js bundled via Vite -->
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             const ctx = document.getElementById('stockHistoryChart').getContext('2d');

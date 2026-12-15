@@ -74,7 +74,10 @@
                                     -{{ $exit->quantity }} <span class="text-xs font-normal text-gray-500">{{ $exit->item->unit }}</span>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                                    {{ $exit->destination }}
+                                    <div>{{ $exit->location?->name ?? $exit->destination }}</div>
+                                    @if($exit->semester)
+                                        <span class="text-xxs text-blue-600 font-semibold">{{ $exit->semester }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300 font-medium">
                                     {{ $exit->pic }}

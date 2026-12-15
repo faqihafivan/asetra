@@ -38,6 +38,13 @@
             border-collapse: collapse;
             margin-bottom: 20px;
         }
+        table.data-table thead {
+            display: table-header-group;
+        }
+        table.data-table tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
         table.data-table th {
             background-color: #f3f4f6;
             border: 1px solid #d1d5db;
@@ -76,6 +83,9 @@
             <tr>
                 <td>
                     <strong>Tanggal Cetak:</strong> {{ $date }}<br>
+                    @if(!empty($filter['semester']))
+                        <strong>Semester:</strong> {{ $filter['semester'] }}<br>
+                    @endif
                     @if(isset($filter['start_date']) || isset($filter['end_date']))
                         <strong>Periode:</strong> {{ $filter['start_date'] ?: '-' }} s.d. {{ $filter['end_date'] ?: '-' }}
                     @endif
@@ -101,16 +111,22 @@
         <tbody>
             @php $grandTotal = 0; @endphp
             @forelse($data as $index => $proc)
-                @php $grandTotal += $proc->total_price; @endphp
+                @php
+                    $grandTotal += $proc->total_price;
+                    $fundingLabels = $proc->items->pluck('fundingSource.name')->filter()->unique()->values();
+                    $fundingDisplay = $fundingLabels->isNotEmpty()
+                        ? $fundingLabels->implode(', ')
+                        : ($proc->fundingSource?->name ?? '-');
+                @endphp
                 <tr>
                     <td style="text-align: center;">{{ $index + 1 }}</td>
                     <td style="font-weight: bold;">{{ $proc->number }}</td>
                     <td>{{ date('d/m/Y', strtotime($proc->date)) }}</td>
-                    <td>{{ $proc->supplier->name }}</td>
+                    <td>{{ $proc->supplier?->name ?? '-' }}</td>
                     <td>{{ $proc->invoice_number }}</td>
-                    <td>{{ $proc->fundingSource->name }}</td>
+                    <td>{{ $fundingDisplay }}</td>
                     <td style="text-align: right; font-weight: bold;">Rp {{ number_format($proc->total_price, 0, ',', '.') }}</td>
-                    <td>{{ $proc->creator->name }}</td>
+                    <td>{{ $proc->creator?->name ?? '-' }}</td>
                 </tr>
             @empty
                 <tr>
@@ -128,6 +144,32 @@
             </tfoot>
         @endif
     </table>
+
+    @if(isset($fundingSummary) && $fundingSummary->isNotEmpty())
+        <div style="margin-top: 12px; page-break-inside: avoid; break-inside: avoid;">
+            <strong style="display: block; margin-bottom: 6px; font-size: 11px;">Rekapitulasi Total per Sumber Dana</strong>
+            <table class="data-table" style="width: 60%;">
+                <thead>
+                    <tr>
+                        <th>Sumber Dana</th>
+                        <th style="text-align: center;">Jumlah Item</th>
+                        <th style="text-align: center;">Total Qty</th>
+                        <th style="text-align: right;">Total Nilai (Rp)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($fundingSummary as $fsRow)
+                        <tr>
+                            <td style="font-weight: bold;">{{ $fsRow['name'] }}</td>
+                            <td style="text-align: center;">{{ $fsRow['rows_count'] }}</td>
+                            <td style="text-align: center;">{{ $fsRow['total_qty'] }}</td>
+                            <td style="text-align: right;">Rp {{ number_format($fsRow['total_value'], 0, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
 
     <div class="footer">
         Dicetak otomatis oleh ASETRA Asset Management System - Halaman 1 dari 1

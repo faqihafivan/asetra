@@ -13,11 +13,18 @@ class FundingSource extends Model
 {
     use HasFactory, SoftDeletes;
 
-    /**
-     * Relationship with Procurement.
-     */
     public function procurements(): HasMany
     {
         return $this->hasMany(Procurement::class);
+    }
+
+    public function procurementItems(): HasMany
+    {
+        return $this->hasMany(ProcurementItem::class);
+    }
+
+    public function assetUnits(): HasMany
+    {
+        return $this->hasMany(AssetUnit::class);
     }
 }

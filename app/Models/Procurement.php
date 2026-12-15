@@ -77,6 +77,7 @@ class Procurement extends Model
         $lastProc = self::where('number', 'like', "{$prefix}%")
                         ->withTrashed()
                         ->orderBy('number', 'desc')
+                        ->lockForUpdate()
                         ->first();
                         
         if (!$lastProc) {

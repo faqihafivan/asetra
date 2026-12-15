@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreItemExitRequest;
 use App\Models\Item;
 use App\Models\ItemExit;
+use App\Models\Location;
+use App\Models\SchoolSetting;
 use App\Services\ItemExitService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,23 +15,25 @@ use Illuminate\View\View;
 
 class ItemExitController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(Request $request): View
     {
-        $query = ItemExit::with(['item', 'creator']);
+        $query = ItemExit::with(['item', 'location', 'creator']);
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('destination', 'like', "%{$search}%")
                   ->orWhere('pic', 'like', "%{$search}%")
-                  ->orWhereHas('item', function($iq) use ($search) {
+                  ->orWhere('semester', 'like', "%{$search}%")
+                  ->orWhereHas('item', function ($iq) use ($search) {
                       $iq->where('name', 'like', "%{$search}%")
                          ->orWhere('code', 'like', "%{$search}%");
                   });
             });
+        }
+
+        if ($request->filled('item_type')) {
+            $query->whereHas('item', fn ($iq) => $iq->where('item_type', $request->item_type));
         }
 
         $itemExits = $query->latest()->paginate(10)->withQueryString();
@@ -37,27 +41,26 @@ class ItemExitController extends Controller
         return view('item_exits.index', compact('itemExits'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
-        // Get only items that actually have stock (> 0) to output
-        $items = Item::where('stock', '>', 0)->orderBy('name')->get();
+        // Only ATK & Bahan Praktik with available stock can exit as consumables
+        $items = Item::whereIn('item_type', ['atk', 'bahan_praktik'])
+            ->where('stock', '>', 0)
+            ->orderBy('name')
+            ->get();
+        $locations = Location::orderBy('name')->get();
+        $activeSemester = SchoolSetting::current()->active_semester;
 
-        return view('item_exits.create', compact('items'));
+        return view('item_exits.create', compact('items', 'locations', 'activeSemester'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreItemExitRequest $request, ItemExitService $service): RedirectResponse
     {
         try {
             $service->createItemExit($request->validated(), Auth::id());
 
             return redirect()->route('item_exits.index')
-                ->with('success', 'Transaksi barang keluar berhasil dicatat.');
+                ->with('success', 'Transaksi distribusi barang keluar berhasil dicatat.');
         } catch (\Exception $e) {
             return redirect()->back()
                 ->withInput()

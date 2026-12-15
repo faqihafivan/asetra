@@ -8,8 +8,11 @@
                 <p class="text-xs text-gray-500 dark:text-gray-400">Transaksi / Pengadaan / Detail</p>
                 <h1 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Transaksi: {{ $procurement->number }}</h1>
             </div>
-            <div>
-                <a href="{{ route('procurements.index') }}" class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-widest hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('asset_units.labels-f4', ['procurement_id' => $procurement->id]) }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-widest transition shadow-sm">
+                    Stiker QR (Opsional)
+                </a>
+                <a href="{{ route('procurements.index') }}" class="inline-flex items-center px-4 py-2 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-widest hover:bg-slate-50 dark:hover:bg-slate-800 transition">
                     Kembali Ke Daftar
                 </a>
             </div>
@@ -43,7 +46,9 @@
                         </div>
                         <div>
                             <span class="block text-xs text-gray-400">Sumber Dana</span>
-                            <span class="font-semibold text-gray-800 dark:text-gray-200">{{ $procurement->fundingSource->name }}</span>
+                            <span class="font-semibold text-gray-800 dark:text-gray-200">
+                                {{ $procurement->fundingSource?->name ?? $procurement->items->pluck('fundingSource.name')->filter()->unique()->implode(', ') ?: '-' }}
+                            </span>
                         </div>
                         <div>
                             <span class="block text-xs text-gray-400">Pencatat Transaksi (Operator)</span>
@@ -65,15 +70,15 @@
                     @if($procurement->invoice_photos && count($procurement->invoice_photos) > 0)
                         <div class="grid grid-cols-2 gap-3">
                             @foreach($procurement->invoice_photos as $photo)
-                                <div class="rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-750 flex items-center justify-center relative group">
+                                <div class="rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-slate-700/50 flex items-center justify-center relative group">
                                     <a href="{{ asset($photo) }}" target="_blank" title="Klik untuk memperbesar" class="w-full">
-                                        <img src="{{ asset($photo) }}" alt="Nota {{ $procurement->number }}" class="w-full h-32 object-cover hover:scale-105 transition-transform duration-200">
+                                        <img src="{{ asset($photo) }}" alt="Nota {{ $procurement->number }}" loading="lazy" decoding="async" class="w-full h-32 object-cover hover:scale-105 transition-transform duration-200">
                                     </a>
                                 </div>
                             @endforeach
                         </div>
                     @else
-                        <div class="rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-750 flex items-center justify-center">
+                        <div class="rounded-lg overflow-hidden border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-slate-700/50 flex items-center justify-center">
                             <div class="text-center p-8 text-gray-400">
                                 <svg class="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -110,9 +115,9 @@
                                         <!-- Item Photo -->
                                         <td class="px-4 py-3 whitespace-nowrap">
                                             @if($itemTrx->photo_path)
-                                                <img src="{{ asset($itemTrx->photo_path) }}" alt="{{ $itemTrx->item->name }}" class="h-10 w-10 rounded-lg object-cover border border-gray-200 dark:border-gray-600">
+                                                <img src="{{ asset($itemTrx->photo_path) }}" alt="{{ $itemTrx->item->name }}" loading="lazy" decoding="async" class="h-10 w-10 rounded-lg object-cover border border-gray-200 dark:border-gray-600">
                                             @elseif($itemTrx->item->photo_path)
-                                                <img src="{{ asset($itemTrx->item->photo_path) }}" alt="{{ $itemTrx->item->name }}" class="h-10 w-10 rounded-lg object-cover border border-gray-200 dark:border-gray-600 opacity-60" title="Foto Utama Barang">
+                                                <img src="{{ asset($itemTrx->item->photo_path) }}" alt="{{ $itemTrx->item->name }}" loading="lazy" decoding="async" class="h-10 w-10 rounded-lg object-cover border border-gray-200 dark:border-gray-600 opacity-60" title="Foto Utama Barang">
                                             @else
                                                 <div class="h-10 w-10 rounded-lg bg-gray-100 dark:bg-gray-700 flex items-center justify-center text-gray-400">
                                                     <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -132,6 +137,16 @@
                                             <a href="{{ route('items.show', $itemTrx->item) }}" class="hover:text-blue-600 hover:underline">
                                                 {{ $itemTrx->item->name }}
                                             </a>
+                                            <div class="text-xxs font-normal text-gray-500">
+                                                Dana: <strong>{{ $itemTrx->fundingSource?->name ?? '-' }}</strong>
+                                                @if($itemTrx->initialLocation) &bull; Ruang: {{ $itemTrx->initialLocation->name }} @endif
+                                                @if($itemTrx->assetUnits->isNotEmpty())
+                                                    <div class="text-blue-600 font-mono mt-0.5">
+                                                        Unit: {{ $itemTrx->assetUnits->first()->asset_code }}
+                                                        @if($itemTrx->assetUnits->count() > 1) s/d {{ $itemTrx->assetUnits->last()->asset_code }} @endif
+                                                    </div>
+                                                @endif
+                                            </div>
                                         </td>
 
                                         <!-- Qty -->
@@ -163,12 +178,13 @@
                                     </tr>
                                 @endforeach
                             </tbody>
-                            <tfoot class="bg-gray-50 dark:bg-gray-700/30 font-semibold text-gray-900 dark:text-white text-sm">
+                            <tfoot class="bg-slate-50 dark:bg-slate-800/40 font-semibold text-slate-900 dark:text-white text-sm">
                                 <tr>
-                                    <td colspan="6" class="px-4 py-3 text-right">Total Belanja:</td>
-                                    <td class="px-4 py-3 text-right font-bold text-blue-600 dark:text-blue-400">
+                                    <td colspan="5" class="px-4 py-3 text-right">Total Belanja:</td>
+                                    <td class="px-4 py-3 text-right font-bold text-sky-600 dark:text-sky-400 tabular-nums">
                                         Rp {{ number_format($procurement->total_price, 0, ',', '.') }}
                                     </td>
+                                    <td></td>
                                 </tr>
                             </tfoot>
                         </table>

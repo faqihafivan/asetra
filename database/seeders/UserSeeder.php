@@ -13,24 +13,38 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
-        // Seed Admin Account
         User::updateOrCreate(
-            ['email' => 'admin@asetra.com'],
+            ['email' => 'admin@smkn3palu.sch.id'],
             [
-                'name' => 'Admin Asetra',
+                'name' => 'Admin Sarpras SMKN 3 Palu',
+                'username' => 'admin',
                 'password' => Hash::make('password'),
                 'role' => 'admin',
+                'is_active' => true,
                 'email_verified_at' => now(),
             ]
         );
 
-        // Seed Operator Account
         User::updateOrCreate(
-            ['email' => 'operator@asetra.com'],
+            ['email' => 'operator1@smkn3palu.sch.id'],
             [
-                'name' => 'Operator Asetra',
+                'name' => 'Operator Gudang 1',
+                'username' => 'operator1',
                 'password' => Hash::make('password'),
                 'role' => 'operator',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'operator2@smkn3palu.sch.id'],
+            [
+                'name' => 'Operator Gudang 2',
+                'username' => 'operator2',
+                'password' => Hash::make('password'),
+                'role' => 'operator',
+                'is_active' => true,
                 'email_verified_at' => now(),
             ]
         );

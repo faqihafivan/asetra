@@ -139,7 +139,7 @@
         @for ($i = 0; $i < $quantity; $i++)
             <div class="sticker">
                 <div class="qr-section">
-                    <img class="qr-image" src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ urlencode(route('items.show', $item->id)) }}" alt="QR Code">
+                    <img class="qr-image" src="{{ $qrCodeDataUri }}" alt="QR Code">
                     <div class="app-title">ASETRA</div>
                 </div>
                 <div class="info-section">
