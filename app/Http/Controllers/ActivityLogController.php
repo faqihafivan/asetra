@@ -30,6 +30,16 @@ class ActivityLogController extends Controller
         $users = User::withTrashed()->orderBy('name')->get();
         $actions = ActivityLog::select('action')->distinct()->orderBy('action')->pluck('action');
 
-        return view('activity_logs.index', compact('logs', 'users', 'actions'));
+        $stats = [
+            'total' => ActivityLog::count(),
+            'today' => ActivityLog::whereDate('created_at', today())->count(),
+            'auth_events' => ActivityLog::where('action', 'like', 'auth.%')->count(),
+            'active_actors' => ActivityLog::whereDate('created_at', today())
+                ->whereNotNull('user_id')
+                ->distinct('user_id')
+                ->count('user_id'),
+        ];
+
+        return view('activity_logs.index', compact('logs', 'users', 'actions', 'stats'));
     }
 }

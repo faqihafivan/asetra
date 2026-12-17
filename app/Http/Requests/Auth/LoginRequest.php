@@ -35,6 +35,19 @@ class LoginRequest extends FormRequest
     }
 
     /**
+     * Custom validation messages in formal Indonesian.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'email.required' => 'Email atau username wajib diisi.',
+            'password.required' => 'Kata sandi wajib diisi.',
+        ];
+    }
+
+    /**
      * Attempt to authenticate the request's credentials (email or username).
      *
      * @throws ValidationException
@@ -47,9 +60,9 @@ class LoginRequest extends FormRequest
         $fieldType = filter_var($loginInput, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
         $user = User::where($fieldType, $loginInput)->first();
-        if ($user && !$user->is_active) {
+        if ($user && ! $user->is_active) {
             throw ValidationException::withMessages([
-                'email' => 'Akun Anda telah dinonaktifkan oleh Admin.',
+                'email' => 'Akun Anda telah dinonaktifkan oleh Admin. Hubungi pengelola sarpras.',
             ]);
         }
 
@@ -57,14 +70,14 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'email' => 'Email/username atau kata sandi tidak sesuai.',
             ]);
         }
 
         if (! Auth::user()->is_active) {
             Auth::logout();
             throw ValidationException::withMessages([
-                'email' => 'Akun Anda telah dinonaktifkan oleh Admin.',
+                'email' => 'Akun Anda telah dinonaktifkan oleh Admin. Hubungi pengelola sarpras.',
             ]);
         }
 
@@ -87,10 +100,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => "Terlalu banyak percobaan masuk. Silakan coba lagi dalam {$seconds} detik.",
         ]);
     }
 

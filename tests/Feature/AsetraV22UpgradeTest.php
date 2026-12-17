@@ -18,6 +18,7 @@ use App\Services\ReportQueryService;
 use App\Services\SemesterArchiveService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -304,5 +305,25 @@ class AsetraV22UpgradeTest extends TestCase
         }
 
         File::deleteDirectory($tmpOut);
+    }
+
+    public function test_dashboard_renders_cleanly_across_repeated_requests_with_database_cache_store(): void
+    {
+        config(['cache.default' => 'database']);
+        Cache::setDefaultDriver('database');
+        Cache::forget('asetra.school_setting');
+        Cache::forget('asetra.low_stock_count');
+
+        // First request populates the database cache store via serialize()
+        $this->actingAs($this->admin)
+            ->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Ganjil 2026/2027');
+
+        // Second request reads & unserializes cached values from database cache store
+        $this->actingAs($this->admin)
+            ->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Ganjil 2026/2027');
     }
 }

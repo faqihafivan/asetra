@@ -29,7 +29,12 @@ class AppServiceProvider extends ServiceProvider
         Item::deleted(fn () => Cache::forget('asetra.low_stock_count'));
 
         View::composer('layouts.app', function ($view) {
-            $schoolSetting = Cache::remember('asetra.school_setting', 60, fn () => SchoolSetting::first());
+            $settingData = Cache::remember('asetra.school_setting', 60, function () {
+                $setting = SchoolSetting::first(['school_name', 'active_semester', 'city']);
+
+                return $setting?->only(['school_name', 'active_semester', 'city']);
+            });
+            $schoolSetting = is_array($settingData) ? (object) $settingData : null;
             $lowStockItemsCount = Cache::remember(
                 'asetra.low_stock_count',
                 60,

@@ -33,7 +33,16 @@ class UserController extends Controller
 
         $users = $query->latest()->paginate(15)->withQueryString();
 
-        return view('master.users.index', compact('users'));
+        $stats = [
+            'total' => User::count(),
+            'active' => User::where('is_active', true)->count(),
+            'inactive' => User::where('is_active', false)->count(),
+            'admins' => User::where('role', 'admin')->count(),
+            'operators' => User::where('role', 'operator')->count(),
+            'viewers' => User::where('role', 'viewer')->count(),
+        ];
+
+        return view('master.users.index', compact('users', 'stats'));
     }
 
     public function create(): View

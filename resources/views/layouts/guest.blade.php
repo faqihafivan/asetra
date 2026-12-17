@@ -4,87 +4,139 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ config('app.name', 'ASETRA') }} — Masuk</title>
+        <title>{{ config('app.name', 'ASETRA') }} — Portal Sarpras SMKN 3 Palu</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         <style>
-            * { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
-            html, body { height: 100%; overflow: hidden; margin: 0; padding: 0; }
-
-            .bg-executive {
-                background: radial-gradient(circle at 20% 20%, #0f2942 0%, #090e1a 52%, #050811 100%);
+            :root {
+                --asetra-bg: #060B16;
+                --asetra-panel: #0B1120;
+                --asetra-surface-glass: rgba(15, 23, 42, 0.72);
+                --asetra-ink: #F8FAFC;
+                --asetra-muted: #94A3B8;
+                --asetra-sky: #38BDF8;
+                --asetra-blue: #0284C7;
+                --asetra-blue-deep: #0369A1;
+                --asetra-amber: #E5A93B;
+                --asetra-line: rgba(148, 163, 184, 0.16);
+                --asetra-danger: #F87171;
+                --asetra-font-sans: 'Plus Jakarta Sans', 'Segoe UI Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+                --asetra-font-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+                --asetra-font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
             }
 
-            .arch-grid {
-                position: absolute;
-                inset: 0;
-                background-image:
-                    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
-                    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
-                background-size: 44px 44px;
+            html, body {
+                min-height: 100%;
+                margin: 0;
+                padding: 0;
+                background-color: var(--asetra-bg);
+                color: var(--asetra-ink);
+                font-family: var(--asetra-font-sans);
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
             }
 
-            .ambient-glow {
-                position: absolute;
-                width: 520px;
-                height: 520px;
-                border-radius: 9999px;
-                background: radial-gradient(circle, rgba(14, 165, 233, 0.16) 0%, transparent 70%);
-                top: -160px;
-                right: -120px;
-                pointer-events: none;
+            .font-asetra-sans {
+                font-family: var(--asetra-font-sans);
             }
 
-            .ambient-glow-2 {
-                position: absolute;
-                width: 440px;
-                height: 440px;
-                border-radius: 9999px;
-                background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, transparent 70%);
-                bottom: -140px;
-                left: -100px;
-                pointer-events: none;
+            .font-asetra-serif {
+                font-family: var(--asetra-font-serif);
             }
 
-            .login-card {
-                background: rgba(255, 255, 255, 0.98);
-                border: 1px solid rgba(255, 255, 255, 0.18);
-                box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+            .font-asetra-mono {
+                font-family: var(--asetra-font-mono);
             }
 
-            .card-enter {
-                animation: cardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+            .asetra-dot-grid {
+                background-image: radial-gradient(rgba(148, 163, 184, 0.24) 1px, transparent 1px);
+                background-size: 24px 24px;
             }
-            @keyframes cardEnter {
-                from { opacity: 0; transform: translateY(20px) scale(0.98); }
-                to   { opacity: 1; transform: translateY(0) scale(1); }
+
+            /* Keep autofilled credentials seamlessly midnight navy */
+            .asetra-input:-webkit-autofill,
+            .asetra-input:-webkit-autofill:hover,
+            .asetra-input:-webkit-autofill:focus,
+            .asetra-input:-webkit-autofill:active {
+                -webkit-box-shadow: 0 0 0 1000px #0B1120 inset !important;
+                -webkit-text-fill-color: #F8FAFC !important;
+                caret-color: #38BDF8;
+                transition: background-color 5000s ease-in-out 0s;
+            }
+
+            /* Royal Sapphire CTA harmonizing with logo.png */
+            .asetra-cta-btn {
+                background: linear-gradient(135deg, #0EA5E9 0%, #0284C7 55%, #0369A1 100%);
+                color: #FFFFFF;
+                box-shadow:
+                    0 14px 34px -14px rgba(14, 165, 233, 0.55),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+                transition: filter 180ms ease, transform 150ms ease, box-shadow 180ms ease;
+            }
+
+            .asetra-cta-btn:hover:not(:disabled) {
+                filter: brightness(1.08);
+                box-shadow:
+                    0 18px 38px -12px rgba(56, 189, 248, 0.62),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+            }
+
+            .asetra-cta-btn:active:not(:disabled) {
+                transform: translateY(1px);
+            }
+
+            .lux-art-pan {
+                animation: luxArtPan 28s ease-in-out infinite alternate;
+                will-change: transform;
+            }
+
+            .lux-fade {
+                animation: luxFade 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+            }
+
+            @keyframes luxArtPan {
+                0% { transform: scale(1) translate3d(0, 0, 0); }
+                100% { transform: scale(1.06) translate3d(-1%, -1%, 0); }
+            }
+
+            @keyframes luxFade {
+                from {
+                    opacity: 0;
+                    transform: translateY(10px);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0);
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .lux-art-pan,
+                .lux-fade {
+                    animation: none !important;
+                    transform: none !important;
+                }
             }
         </style>
     </head>
-    <body class="h-full overflow-hidden">
-        <div class="bg-executive fixed inset-0">
-            <div class="arch-grid"></div>
-            <div class="ambient-glow"></div>
-            <div class="ambient-glow-2"></div>
-
-            <div class="fixed bottom-0 left-0 right-0 pointer-events-none opacity-40">
-                <svg viewBox="0 0 1440 160" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" class="w-full h-32">
-                    <path fill="rgba(56,189,248,0.08)" d="M0,96 C320,150 640,30 960,96 C1180,140 1320,70 1440,96 L1440,160 L0,160 Z"/>
-                    <path fill="rgba(255,255,255,0.04)" d="M0,120 C260,70 580,150 900,115 C1150,88 1300,130 1440,110 L1440,160 L0,160 Z"/>
-                </svg>
-            </div>
-        </div>
-
-        <div class="fixed inset-0 flex items-center justify-center px-4">
-            <div class="login-card card-enter w-full max-w-sm rounded-2xl overflow-hidden">
-                <div class="h-1 bg-gradient-to-r from-slate-900 via-sky-600 to-emerald-500"></div>
-                <div class="px-7 py-6">
-                    {{ $slot }}
+    <body class="min-h-dvh bg-[var(--asetra-bg)] text-[var(--asetra-ink)] font-asetra-sans selection:bg-[#38BDF8]/25 selection:text-white">
+        @if ($wide)
+            <main class="min-h-dvh lg:h-dvh lg:overflow-hidden w-full bg-[var(--asetra-bg)]">
+                {{ $slot }}
+            </main>
+        @else
+            <main class="min-h-dvh flex flex-col items-center justify-center px-4 py-8 bg-[var(--asetra-bg)] relative overflow-hidden">
+                <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(56,189,248,0.12),transparent_55%)]" aria-hidden="true"></div>
+                <div class="lux-fade relative z-10 w-full max-w-[420px]">
+                    <div class="p-1 rounded-[22px] border border-sky-400/20 bg-white/[0.03] shadow-[0_30px_80px_rgba(0,0,0,0.75)]">
+                        <div class="rounded-[18px] bg-[#FAF8F4] text-[#0F172A] px-6 py-7 sm:px-8 sm:py-8">
+                            {{ $slot }}
+                        </div>
+                    </div>
+                    <p class="mt-4 text-center text-[11px] text-[var(--asetra-muted)]">
+                        &copy; {{ date('Y') }} ASETRA &middot; SMK Negeri 3 Palu
+                    </p>
                 </div>
-            </div>
-        </div>
-
-        <div class="fixed bottom-4 left-0 right-0 text-center pointer-events-none">
-            <p class="text-slate-400/70 text-xs tracking-wide">&copy; {{ date('Y') }} ASETRA v2.1 &middot; SMK Negeri 3 Palu</p>
-        </div>
+            </main>
+        @endif
     </body>
 </html>

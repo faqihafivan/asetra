@@ -137,28 +137,56 @@
         </div>
 
         {{-- CHARTS --}}
+        @php
+            $yearlyProcurementTotal = array_sum($procurementValues);
+            $yearlyExitsTotal = array_sum($exitValues);
+            $hasProcurementData = $yearlyProcurementTotal > 0;
+            $hasExitsData = $yearlyExitsTotal > 0;
+        @endphp
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Statistik Pengadaan</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Nilai pengadaan per bulan (tahun ini)</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Nilai belanja pengadaan per bulan ({{ date('Y') }})</p>
                     </div>
+                    <span class="px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200/70 dark:border-sky-800 text-xs font-bold text-sky-700 dark:text-sky-300 tabular-nums">
+                        Total {{ date('Y') }}: Rp {{ number_format($yearlyProcurementTotal, 0, ',', '.') }}
+                    </span>
                 </div>
-                <div class="h-64 w-full">
-                    <canvas id="procurementChart"></canvas>
+                <div class="h-64 w-full flex items-center justify-center">
+                    @if($hasProcurementData)
+                        <canvas id="procurementChart"></canvas>
+                    @else
+                        <x-empty-state
+                            title="Belum ada transaksi pengadaan tahun {{ date('Y') }}"
+                            description="Grafik belanja per bulan akan otomatis muncul setelah nota pengadaan dicatat."
+                            :actionUrl="Auth::user()->canOperate() ? route('procurements.create') : null"
+                            actionLabel="Catat Pengadaan Pertama" />
+                    @endif
                 </div>
             </div>
 
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-sm font-bold text-slate-900 dark:text-white">Volume Barang Keluar</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">Jumlah distribusi ATK &amp; bahan praktik per bulan</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Jumlah distribusi ATK &amp; bahan praktik per bulan ({{ date('Y') }})</p>
                     </div>
+                    <span class="px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800 text-xs font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                        Total {{ date('Y') }}: {{ number_format($yearlyExitsTotal, 0, ',', '.') }} unit
+                    </span>
                 </div>
-                <div class="h-64 w-full">
-                    <canvas id="exitsChart"></canvas>
+                <div class="h-64 w-full flex items-center justify-center">
+                    @if($hasExitsData)
+                        <canvas id="exitsChart"></canvas>
+                    @else
+                        <x-empty-state
+                            title="Belum ada distribusi ATK / bahan tahun {{ date('Y') }}"
+                            description="Tren pemakaian ATK dan bahan praktik per bulan akan tampil otomatis di sini."
+                            :actionUrl="Auth::user()->canOperate() ? route('item_exits.create') : null"
+                            actionLabel="Catat Barang Keluar" />
+                    @endif
                 </div>
             </div>
         </div>
@@ -268,74 +296,123 @@
             const gridColor = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
             const textColor = isDark ? '#94a3b8' : '#64748b';
             const months = @json($months);
+            const idFormatter = new Intl.NumberFormat('id-ID');
 
-            new Chart(document.getElementById('procurementChart').getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: months,
-                    datasets: [{
-                        label: 'Nilai Pengadaan',
-                        data: @json($procurementValues),
-                        backgroundColor: 'rgba(2,132,199,0.85)',
-                        hoverBackgroundColor: '#0369a1',
-                        borderRadius: 6,
-                        borderSkipped: false,
-                    }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { display: false }, tooltip: {
-                        backgroundColor: '#0f172a', titleColor: '#f8fafc', bodyColor: '#cbd5e1',
-                        padding: 10, cornerRadius: 8,
-                        callbacks: { label: function(c) {
-                            let v = c.parsed.y;
-                            if (v >= 1e6) return 'Rp ' + (v/1e6).toFixed(1) + ' Juta';
-                            if (v >= 1e3) return 'Rp ' + (v/1e3).toFixed(0) + ' Ribu';
-                            return 'Rp ' + v;
-                        }}
-                    }},
-                    scales: {
-                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
-                        y: { grid: { color: gridColor }, border: { display: false },
-                            ticks: { color: textColor, font: { size: 11 },
-                                callback: function(v) {
-                                    if (v >= 1e6) return 'Rp '+(v/1e6).toFixed(0)+'M';
-                                    if (v >= 1e3) return 'Rp '+(v/1e3).toFixed(0)+'K';
-                                    return v === 0 ? '0' : 'Rp '+v;
+            const formatRupiahShort = (v) => {
+                if (v === 0) return 'Rp 0';
+                if (v >= 1e9) return 'Rp ' + (v / 1e9).toFixed(v % 1e9 === 0 ? 0 : 1).replace('.', ',') + ' M';
+                if (v >= 1e6) return 'Rp ' + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1).replace('.', ',') + ' Jt';
+                if (v >= 1e3) return 'Rp ' + Math.round(v / 1e3) + ' Rb';
+                return 'Rp ' + idFormatter.format(v);
+            };
+
+            const procEl = document.getElementById('procurementChart');
+            if (procEl) {
+                new Chart(procEl.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: 'Nilai Pengadaan',
+                            data: @json($procurementValues),
+                            backgroundColor: 'rgba(2,132,199,0.85)',
+                            hoverBackgroundColor: '#0369a1',
+                            borderRadius: 6,
+                            borderSkipped: false,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#0f172a',
+                                titleColor: '#f8fafc',
+                                bodyColor: '#cbd5e1',
+                                padding: 10,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: (c) => 'Rp ' + idFormatter.format(c.parsed.y)
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                            y: {
+                                beginAtZero: true,
+                                min: 0,
+                                suggestedMax: 1000000,
+                                grid: { color: gridColor },
+                                border: { display: false },
+                                ticks: {
+                                    color: textColor,
+                                    font: { size: 11 },
+                                    precision: 0,
+                                    maxTicksLimit: 6,
+                                    callback: formatRupiahShort
                                 }
                             }
                         }
                     }
-                }
-            });
+                });
+            }
 
-            new Chart(document.getElementById('exitsChart').getContext('2d'), {
-                type: 'line',
-                data: {
-                    labels: months,
-                    datasets: [{
-                        label: 'Volume Keluar',
-                        data: @json($exitValues),
-                        borderColor: '#d97706',
-                        backgroundColor: 'rgba(217,119,6,0.08)',
-                        borderWidth: 2.5, tension: 0.35, fill: true,
-                        pointBackgroundColor: '#d97706', pointRadius: 4, pointHoverRadius: 6,
-                    }]
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { display: false }, tooltip: {
-                        backgroundColor: '#0f172a', titleColor: '#f8fafc', bodyColor: '#cbd5e1',
-                        padding: 10, cornerRadius: 8,
-                    }},
-                    scales: {
-                        x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
-                        y: { grid: { color: gridColor }, border: { display: false },
-                            ticks: { color: textColor, font: { size: 11 }, stepSize: 5 }
+            const exitEl = document.getElementById('exitsChart');
+            if (exitEl) {
+                new Chart(exitEl.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        labels: months,
+                        datasets: [{
+                            label: 'Volume Keluar',
+                            data: @json($exitValues),
+                            borderColor: '#d97706',
+                            backgroundColor: 'rgba(217,119,6,0.08)',
+                            borderWidth: 2.5,
+                            tension: 0.35,
+                            fill: true,
+                            pointBackgroundColor: '#d97706',
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#0f172a',
+                                titleColor: '#f8fafc',
+                                bodyColor: '#cbd5e1',
+                                padding: 10,
+                                cornerRadius: 8,
+                                callbacks: {
+                                    label: (c) => idFormatter.format(c.parsed.y) + ' unit/item'
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } },
+                            y: {
+                                beginAtZero: true,
+                                min: 0,
+                                suggestedMax: 10,
+                                grid: { color: gridColor },
+                                border: { display: false },
+                                ticks: {
+                                    color: textColor,
+                                    font: { size: 11 },
+                                    precision: 0,
+                                    maxTicksLimit: 6,
+                                    callback: (v) => idFormatter.format(v)
+                                }
+                            }
                         }
                     }
-                }
-            });
+                });
+            }
         });
     </script>
 </x-app-layout>
