@@ -76,6 +76,11 @@ class Item extends Model
         return $this->hasMany(AssetUnit::class);
     }
 
+    public function activeAssetUnits(): HasMany
+    {
+        return $this->hasMany(AssetUnit::class)->where('condition', '!=', 'HILANG');
+    }
+
     public function isAsset(): bool
     {
         return $this->item_type === 'aset';

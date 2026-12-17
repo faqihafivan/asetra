@@ -3,11 +3,11 @@
 
     <div class="max-w-3xl mx-auto space-y-6">
         <div>
-            <p class="text-xs text-gray-500 dark:text-gray-400">Administrasi / Pengaturan Sekolah</p>
-            <h1 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Identitas Sekolah, Kop Surat &amp; Pejabat Penanda Tangan KIR</h1>
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Administrasi / Pengaturan Sekolah</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">Identitas Sekolah, Kop Surat &amp; Pejabat Penanda Tangan KIR</h1>
         </div>
 
-        <div class="bg-white dark:bg-gray-800 shadow rounded-xl p-6 border border-gray-200 dark:border-gray-700">
+        <div class="bg-white dark:bg-slate-900 shadow-sm rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800">
             <form action="{{ route('settings.school.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                 @csrf
                 @method('PUT')
@@ -62,8 +62,8 @@
                     <p class="text-xs text-gray-400 mt-1">Disarankan gambar banner horizontal (mis. 1600×280 px) agar tajam pada cetakan KIR F4.</p>
                 </div>
 
-                <div class="flex justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold uppercase tracking-wider shadow-sm">
+                <div class="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <button type="submit" class="px-5 py-2.5 bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 dark:hover:bg-sky-500 text-white rounded-xl text-xs font-semibold shadow-sm transition">
                         Simpan Pengaturan
                     </button>
                 </div>

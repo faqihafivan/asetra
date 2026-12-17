@@ -4,48 +4,48 @@
     <div class="space-y-6" x-data="{ activePhoto: null }">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Administrasi / Galeri Dokumentasi</p>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Galeri Foto Dokumentasi Sarpras</h1>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Administrasi / Galeri Dokumentasi</p>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">Galeri Foto Dokumentasi Sarpras</h1>
             </div>
-            <a href="{{ route('gallery.download-zip', request()->query()) }}" class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold uppercase tracking-wider shadow-sm">
+            <a href="{{ route('gallery.download-zip', request()->query()) }}" class="inline-flex items-center px-4 py-2 bg-slate-900 dark:bg-sky-600 hover:bg-slate-800 dark:hover:bg-sky-500 text-white rounded-xl text-xs font-semibold shadow-sm transition">
                 <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 Unduh Folder Terpilih (.ZIP)
             </a>
         </div>
 
-        <!-- Filters -->
+        <!-- Roomy Filters -->
         <div class="bg-white dark:bg-slate-900 shadow-sm rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800">
-            <form action="{{ route('gallery.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul, folder, barang..." class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
-                <select name="year" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+            <form action="{{ route('gallery.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari judul, folder, barang..." class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500">
+                <select name="year" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500">
                     <option value="">Semua Tahun</option>
                     @foreach($years as $year)
                         <option value="{{ $year }}" @selected(request('year') == $year)>{{ $year }}</option>
                     @endforeach
                 </select>
-                <select name="category" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                <select name="category" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500">
                     <option value="">Semua Aktivitas</option>
                     @foreach(\App\Models\MediaGallery::CATEGORIES as $key => $label)
                         <option value="{{ $key }}" @selected(request('category') === $key)>{{ $label }}</option>
                     @endforeach
                 </select>
-                <select name="captured_by" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                <select name="captured_by" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500">
                     <option value="">Semua Petugas</option>
                     @foreach($users as $user)
                         <option value="{{ $user->id }}" @selected(request('captured_by') == $user->id)>{{ $user->name }}</option>
                     @endforeach
                 </select>
-                <select name="funding_source_id" class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white">
+                <select name="funding_source_id" class="px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-sky-500">
                     <option value="">Semua Sumber Dana</option>
                     @foreach($fundingSources as $fs)
                         <option value="{{ $fs->id }}" @selected(request('funding_source_id') == $fs->id)>{{ $fs->name }}</option>
                     @endforeach
                 </select>
-                <div class="flex gap-2">
-                    <button type="submit" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700">Filter</button>
+                <div class="flex justify-end gap-2">
                     @if(request()->anyFilled(['search', 'year', 'category', 'captured_by', 'funding_source_id', 'location_id']))
-                        <a href="{{ route('gallery.index') }}" class="px-3 py-2 border border-gray-300 rounded-lg text-sm text-gray-600">Reset</a>
+                        <a href="{{ route('gallery.index') }}" class="px-3.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center">Reset</a>
                     @endif
+                    <button type="submit" class="flex-1 sm:flex-none px-5 py-2 bg-sky-600 text-white rounded-xl text-xs font-semibold hover:bg-sky-700 shadow-sm transition">Filter</button>
                 </div>
             </form>
         </div>
@@ -86,8 +86,8 @@
                     </div>
                 </div>
             @empty
-                <div class="col-span-full bg-white dark:bg-gray-800 rounded-xl p-12 text-center border border-gray-200 dark:border-gray-700">
-                    <p class="text-sm text-gray-500">Belum ada foto dokumentasi pada filter ini.</p>
+                <div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+                    <x-empty-state title="Belum ada foto dokumentasi" description="Foto bukti nota pengadaan, saldo awal, dan kondisi rusak akan tersusun otomatis di sini." />
                 </div>
             @endforelse
         </div>

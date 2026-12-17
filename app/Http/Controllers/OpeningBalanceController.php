@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Exports\OpeningBalanceTemplateExport;
+use App\Http\Requests\ImportOpeningBalanceRequest;
+use App\Http\Requests\StoreOpeningBalanceRequest;
 use App\Imports\OpeningBalanceImport;
 use App\Models\AssetUnit;
 use App\Models\FundingSource;
@@ -30,25 +32,9 @@ class OpeningBalanceController extends Controller
         return view('opening_balances.index', compact('items', 'locations', 'fundingSources', 'recentInitialUnits'));
     }
 
-    public function store(Request $request, OpeningBalanceService $service): RedirectResponse
+    public function store(StoreOpeningBalanceRequest $request, OpeningBalanceService $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'item_id' => 'required|exists:items,id',
-            'location_id' => 'required|exists:locations,id',
-            'funding_source_id' => 'nullable|exists:funding_sources,id',
-            'purchase_year' => 'required|integer|min:1990|max:' . date('Y'),
-            'quantity' => 'required|integer|min:1|max:500',
-            'unit_price' => 'nullable|numeric|min:0',
-            'condition' => 'required|in:B,KB,RB,HILANG',
-            'serial_number' => 'nullable|string|max:100',
-            'notes' => 'nullable|string',
-            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|mimetypes:image/jpeg,image/png,image/webp|max:5120',
-        ], [
-            'item_id.required' => 'Barang aset wajib dipilih.',
-            'location_id.required' => 'Ruangan penempatan wajib dipilih.',
-            'purchase_year.required' => 'Tahun perolehan wajib diisi.',
-            'quantity.required' => 'Jumlah unit wajib diisi.',
-        ]);
+        $validated = $request->validated();
 
         try {
             $units = $service->createOpeningBalance($validated, Auth::id(), $request->file('photo'));
@@ -65,14 +51,9 @@ class OpeningBalanceController extends Controller
         return Excel::download(new OpeningBalanceTemplateExport(), 'template_saldo_awal_aset_smkn3palu.xlsx');
     }
 
-    public function importExcel(Request $request, OpeningBalanceService $service): RedirectResponse
+    public function importExcel(ImportOpeningBalanceRequest $request, OpeningBalanceService $service): RedirectResponse
     {
-        $request->validate([
-            'file' => 'required|file|mimes:xlsx,xls,csv|mimetypes:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/zip,text/csv,text/plain,application/csv|max:5120',
-        ], [
-            'file.required' => 'File Excel wajib dipilih.',
-            'file.mimes' => 'Format file harus .xlsx, .xls, atau .csv.',
-        ]);
+        $request->validated();
 
         try {
             $import = new OpeningBalanceImport($service, Auth::id());

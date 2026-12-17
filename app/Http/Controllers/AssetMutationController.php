@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreAssetMutationRequest;
 use App\Models\AssetMutation;
 use App\Models\AssetUnit;
 use App\Models\Location;
@@ -35,32 +36,33 @@ class AssetMutationController extends Controller
 
     public function create(Request $request): View
     {
-        $units = AssetUnit::with(['item', 'location'])
-            ->where('availability_status', 'tersedia')
-            ->where('condition', '!=', 'HILANG')
-            ->orderBy('asset_code')
-            ->get();
         $locations = Location::orderBy('name')->get();
-        $selectedUnitId = $request->query('unit_id');
+        $selectedUnitIds = collect((array) old('asset_unit_ids', $request->query('unit_id') ? [$request->query('unit_id')] : []))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->values();
 
-        return view('asset_mutations.create', compact('units', 'locations', 'selectedUnitId'));
+        $initialSelectedUnits = $selectedUnitIds->isNotEmpty()
+            ? AssetUnit::with(['item', 'location'])
+                ->whereIn('id', $selectedUnitIds)
+                ->get()
+                ->map(fn (AssetUnit $u) => [
+                    'id' => $u->id,
+                    'asset_code' => $u->asset_code,
+                    'item_name' => $u->item?->name ?? '-',
+                    'brand_model' => trim(($u->item?->brand ?? '') . ' ' . ($u->item?->model_type ?? '')),
+                    'location_name' => $u->location?->name ?? '-',
+                    'condition' => $u->condition,
+                ])
+                ->values()
+            : collect();
+
+        return view('asset_mutations.create', compact('locations', 'initialSelectedUnits'));
     }
 
-    public function store(Request $request, AssetMutationService $service): RedirectResponse
+    public function store(StoreAssetMutationRequest $request, AssetMutationService $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'asset_unit_ids' => 'required|array|min:1',
-            'asset_unit_ids.*' => 'required|exists:asset_units,id',
-            'to_location_id' => 'required|exists:locations,id',
-            'mutation_date' => 'required|date',
-            'pic_name' => 'required|string|max:255',
-            'reason' => 'nullable|string',
-        ], [
-            'asset_unit_ids.required' => 'Pilih minimal 1 unit aset yang akan dimutasi.',
-            'to_location_id.required' => 'Ruangan tujuan wajib dipilih.',
-            'mutation_date.required' => 'Tanggal mutasi wajib diisi.',
-            'pic_name.required' => 'Nama penerima / PIC wajib diisi.',
-        ]);
+        $validated = $request->validated();
 
         try {
             $mutations = $service->createMutations(

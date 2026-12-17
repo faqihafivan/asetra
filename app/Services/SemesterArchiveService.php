@@ -4,13 +4,10 @@ namespace App\Services;
 
 use App\Exports\GenericReportExport;
 use App\Exports\ProcurementsExport;
-use App\Http\Controllers\KirController;
-use App\Http\Controllers\ReportController;
 use App\Models\AssetUnit;
 use App\Models\Location;
 use App\Models\SchoolSetting;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
@@ -28,6 +25,11 @@ class SemesterArchiveService
         'disposals' => 'Usulan-Penghapusan-Aset',
         'stock' => 'Rekap-Stok-Katalog',
     ];
+
+    public function __construct(
+        private KirReportService $kirReportService,
+        private ReportQueryService $reportQueryService,
+    ) {}
 
     public static function sanitizeSegment(string $value): string
     {
@@ -125,7 +127,7 @@ class SemesterArchiveService
      * ├── 02_Laporan_PDF/
      * └── 03_Laporan_Excel/
      */
-    public function generateSemesterZip(?string $semesterInput = null): array
+    public function generateSemesterZip(?string $semesterInput = null, ?string $targetDirectory = null): array
     {
         $setting = SchoolSetting::current();
         $semesterLabel = trim((string) ($semesterInput ?: $setting->active_semester ?: ('Ganjil ' . date('Y') . '/' . ((int) date('Y') + 1))));
@@ -136,12 +138,12 @@ class SemesterArchiveService
         $rootFolder = "Arsip_ASETRA_{$underscoreSlug}";
         $zipFilename = "{$rootFolder}_{$stamp}.zip";
 
-        $archiveDir = storage_path('app/private/archives');
+        $archiveDir = $targetDirectory ?: storage_path('app/private/archives');
         if (!File::isDirectory($archiveDir)) {
             File::makeDirectory($archiveDir, 0755, true);
         }
 
-        $zipPath = $archiveDir . DIRECTORY_SEPARATOR . $zipFilename;
+        $zipPath = rtrim($archiveDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $zipFilename;
         if (file_exists($zipPath)) {
             @unlink($zipPath);
         }
@@ -160,10 +162,8 @@ class SemesterArchiveService
         $zip->addEmptyDir($dirPdf);
         $zip->addEmptyDir($dirExcel);
 
-        /** @var KirController $kirController */
-        $kirController = app(KirController::class);
-        $letterheadBase64 = $kirController->getLetterheadBase64($setting);
-        $printDate = $kirController->formatIndonesianDate();
+        $letterheadBase64 = $this->kirReportService->getLetterheadBase64($setting);
+        $printDate = $this->kirReportService->formatIndonesianDate();
 
         // 01. KIR F4 Per Ruangan Aktif
         $locations = Location::orderBy('name')->get()->filter(
@@ -171,7 +171,7 @@ class SemesterArchiveService
         );
 
         foreach ($locations as $loc) {
-            $sheets = collect([$kirController->buildRoomSheet($loc)]);
+            $sheets = collect([$this->kirReportService->buildRoomSheet($loc)]);
             $kirPdfBinary = Pdf::loadView('kir.pdf', [
                 'sheets' => $sheets,
                 'setting' => $setting,
@@ -185,16 +185,13 @@ class SemesterArchiveService
             );
         }
 
-        /** @var ReportController $reportController */
-        $reportController = app(ReportController::class);
-
         // 02. Laporan PDF Semester
         foreach (['assets', 'procurement', 'atk_semester', 'bahan_praktik', 'mutations'] as $type) {
-            $req = Request::create('/reports/export/pdf', 'GET', [
+            $params = [
                 'type' => $type,
                 'semester' => $semesterLabel,
-            ]);
-            $pdfBinary = $reportController->renderPdfBinary($req, $type);
+            ];
+            $pdfBinary = $this->reportQueryService->renderPdfBinary($params, $type);
             $zip->addFromString(
                 "{$dirPdf}/" . self::reportFilename($type, 'pdf', $semesterLabel, $stamp),
                 $pdfBinary
@@ -203,16 +200,16 @@ class SemesterArchiveService
 
         // 03. Laporan Excel (.xlsx) Semester
         foreach (['assets', 'procurement', 'atk_semester', 'bahan_praktik'] as $type) {
-            $req = Request::create('/reports/export/excel', 'GET', [
+            $params = [
                 'type' => $type,
                 'semester' => $semesterLabel,
-            ]);
-            $data = $reportController->getFilteredData($req, $type);
-            $fundingSummary = $reportController->buildFundingSourceSummary($type, $data);
+            ];
+            $data = $this->reportQueryService->getFilteredData($params, $type);
+            $fundingSummary = $this->reportQueryService->buildFundingSourceSummary($type, $data);
 
             $export = $type === 'procurement'
                 ? new ProcurementsExport($data, $fundingSummary, $semesterLabel)
-                : new GenericReportExport($type, $data, $req->all(), $fundingSummary);
+                : new GenericReportExport($type, $data, $params, $fundingSummary);
 
             $xlsxBinary = Excel::raw($export, ExcelFormat::XLSX);
             $zip->addFromString(

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateAssetConditionRequest;
 use App\Models\AssetUnit;
 use App\Models\FundingSource;
 use App\Models\Location;
@@ -10,6 +11,7 @@ use App\Models\SchoolSetting;
 use App\Services\AssetConditionService;
 use App\Services\QrCodeService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -71,17 +73,9 @@ class AssetUnitController extends Controller
         return view('asset_units.show', compact('assetUnit', 'qrCodeDataUri'));
     }
 
-    public function updateCondition(Request $request, AssetUnit $assetUnit, AssetConditionService $service): RedirectResponse
+    public function updateCondition(UpdateAssetConditionRequest $request, AssetUnit $assetUnit, AssetConditionService $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'new_condition' => 'required|in:B,KB,RB,HILANG',
-            'recorded_date' => 'required|date',
-            'notes' => 'nullable|string',
-            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|mimetypes:image/jpeg,image/png,image/webp|max:5120',
-        ], [
-            'new_condition.required' => 'Kondisi baru wajib dipilih.',
-            'recorded_date.required' => 'Tanggal pencatatan wajib diisi.',
-        ]);
+        $validated = $request->validated();
 
         try {
             $service->updateCondition(
@@ -98,6 +92,44 @@ class AssetUnitController extends Controller
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', 'Gagal memperbarui kondisi: ' . $e->getMessage());
         }
+    }
+
+    public function searchJson(Request $request): JsonResponse
+    {
+        $query = AssetUnit::with(['item', 'location'])
+            ->where('availability_status', 'tersedia')
+            ->where('condition', '!=', 'HILANG');
+
+        if ($request->filled('location_id')) {
+            $query->where('location_id', $request->location_id);
+        }
+
+        if ($request->filled('q')) {
+            $term = trim((string) $request->q);
+            $query->where(function ($q) use ($term) {
+                $q->where('asset_code', 'like', "%{$term}%")
+                  ->orWhere('serial_number', 'like', "%{$term}%")
+                  ->orWhereHas('item', function ($iq) use ($term) {
+                      $iq->where('name', 'like', "%{$term}%")
+                         ->orWhere('brand', 'like', "%{$term}%")
+                         ->orWhere('model_type', 'like', "%{$term}%");
+                  });
+            });
+        }
+
+        $units = $query->orderBy('asset_code')
+            ->limit(40)
+            ->get()
+            ->map(fn (AssetUnit $u) => [
+                'id' => $u->id,
+                'asset_code' => $u->asset_code,
+                'item_name' => $u->item?->name ?? '-',
+                'brand_model' => trim(($u->item?->brand ?? '') . ' ' . ($u->item?->model_type ?? '')),
+                'location_name' => $u->location?->name ?? '-',
+                'condition' => $u->condition,
+            ]);
+
+        return response()->json(['data' => $units]);
     }
 
     public function disposals(Request $request): View

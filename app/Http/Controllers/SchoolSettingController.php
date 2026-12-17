@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateSchoolSettingRequest;
 use App\Models\SchoolSetting;
 use App\Services\ActivityLogService;
 use Illuminate\Http\RedirectResponse;
@@ -20,24 +21,9 @@ class SchoolSettingController extends Controller
         return view('settings.school', compact('setting'));
     }
 
-    public function update(Request $request, ActivityLogService $logService): RedirectResponse
+    public function update(UpdateSchoolSettingRequest $request, ActivityLogService $logService): RedirectResponse
     {
-        $validated = $request->validate([
-            'school_name' => 'required|string|max:255',
-            'city' => 'required|string|max:100',
-            'principal_name' => 'required|string|max:255',
-            'principal_nip' => 'nullable|string|max:100',
-            'asset_officer_name' => 'required|string|max:255',
-            'asset_officer_nip' => 'nullable|string|max:100',
-            'active_semester' => 'required|string|max:100',
-            'letterhead' => 'nullable|image|mimes:jpeg,png,jpg|mimetypes:image/jpeg,image/png|max:4096',
-        ], [
-            'school_name.required' => 'Nama sekolah wajib diisi.',
-            'city.required' => 'Nama kota dokumen wajib diisi.',
-            'principal_name.required' => 'Nama Kepala Sekolah wajib diisi.',
-            'asset_officer_name.required' => 'Nama Pengurus Barang Pembantu wajib diisi.',
-            'active_semester.required' => 'Semester aktif wajib diisi.',
-        ]);
+        $validated = $request->validated();
 
         $setting = SchoolSetting::current();
         $data = collect($validated)->except('letterhead')->toArray();

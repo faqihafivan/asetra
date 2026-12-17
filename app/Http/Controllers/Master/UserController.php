@@ -47,7 +47,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:100|alpha_dash|unique:users,username',
             'email' => 'required|email|max:255|unique:users,email',
-            'role' => 'required|in:admin,operator',
+            'role' => 'required|in:admin,operator,viewer',
             'password' => 'required|string|min:6|confirmed',
             'is_active' => 'nullable|boolean',
         ], [
@@ -87,7 +87,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'username' => ['required', 'string', 'max:100', 'alpha_dash', Rule::unique('users', 'username')->ignore($user->id)],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'role' => 'required|in:admin,operator',
+            'role' => 'required|in:admin,operator,viewer',
             'password' => 'nullable|string|min:6|confirmed',
             'is_active' => 'nullable|boolean',
         ]);

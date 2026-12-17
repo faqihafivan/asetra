@@ -92,7 +92,69 @@
 
         <!-- Table Card -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-sm">
-            <div class="overflow-x-auto">
+            <!-- Mobile Card List -->
+            <div class="md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                @forelse($items as $item)
+                    @php
+                        $isLowConsumable = $item->isConsumable() && $item->isStockLow();
+                        $typeBadge = match($item->item_type) {
+                            'atk' => 'bg-amber-50 text-amber-700 border-amber-200',
+                            'bahan_praktik' => 'bg-teal-50 text-teal-700 border-teal-200',
+                            default => 'bg-sky-50 text-sky-700 border-sky-200',
+                        };
+                        $typeLabel = match($item->item_type) {
+                            'atk' => 'ATK',
+                            'bahan_praktik' => 'Bahan Praktik',
+                            default => 'Aset Ber-KIR' . ($item->kir_group === 'mobiler' ? ' · Mobiler' : ''),
+                        };
+                    @endphp
+                    <div class="p-4 space-y-3 {{ $isLowConsumable ? 'bg-rose-50/30 dark:bg-rose-950/10' : '' }}">
+                        <div class="flex items-start gap-3">
+                            @if($item->photo_path)
+                                <img src="{{ asset($item->photo_path) }}" alt="{{ $item->name }}" loading="lazy" decoding="async" class="h-11 w-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0">
+                            @else
+                                <div class="h-11 w-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center text-slate-400 shrink-0">
+                                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
+                                </div>
+                            @endif
+                            <div class="min-w-0 flex-1">
+                                <a href="{{ route('items.show', $item) }}" class="text-sm font-bold text-slate-900 dark:text-white hover:text-sky-600 block truncate">{{ $item->name }}</a>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                    <span class="text-[11px] font-mono text-slate-500">{{ $item->code }}</span>
+                                    <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded-md border {{ $typeBadge }}">{{ $typeLabel }}</span>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 tabular-nums">
+                                <span class="text-sm font-extrabold {{ $isLowConsumable ? 'text-rose-600' : 'text-slate-900 dark:text-white' }}">
+                                    {{ $item->isAsset() ? $item->asset_units_count : $item->stock }}
+                                </span>
+                                <span class="block text-[11px] text-slate-500">{{ $item->unit }}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-500">
+                            <span>{{ $item->category?->name ?? '-' }} &bull; {{ $item->location?->name ?? '-' }}</span>
+                            @if($isLowConsumable)
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">Stok Limit</span>
+                            @endif
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <a href="{{ route('items.show', $item) }}" class="min-h-[44px] px-3 inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">Detail</a>
+                            <a href="{{ route('items.edit', $item) }}" class="min-h-[44px] px-3 inline-flex items-center rounded-xl border border-sky-200 text-xs font-semibold text-sky-700 bg-sky-50/70">Ubah</a>
+                            <form action="{{ route('items.destroy', $item) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus barang ini?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" aria-label="Hapus {{ $item->name }}" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-rose-200 text-rose-600 bg-rose-50/70">
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <x-empty-state title="Tidak Ada Barang Ditemukan" description="Ubah filter pencarian atau tambahkan katalog barang baru." :actionUrl="route('items.create')" actionLabel="Tambah Barang Baru" />
+                @endforelse
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
                     <thead class="bg-slate-50/80 dark:bg-slate-800/60">
                         <tr>

@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,11 +18,12 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, SoftDeletes;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public const ROLES = [
+        'admin' => 'Admin (Wakasek / Pengurus Barang)',
+        'operator' => 'Operator (Staf Gudang / Sarpras)',
+        'viewer' => 'Kepala Sekolah / Pemantau (Read-Only)',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -33,20 +33,24 @@ class User extends Authenticatable
         ];
     }
 
-    /**
-     * Check if user is Admin.
-     */
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
     }
 
-    /**
-     * Check if user is Operator.
-     */
     public function isOperator(): bool
     {
         return $this->role === 'operator';
+    }
+
+    public function isViewer(): bool
+    {
+        return $this->role === 'viewer';
+    }
+
+    public function canOperate(): bool
+    {
+        return in_array($this->role, ['admin', 'operator'], true);
     }
 
     public function activityLogs(): HasMany

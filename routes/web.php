@@ -20,12 +20,14 @@ use App\Http\Controllers\ProcurementController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SchoolSettingController;
+use App\Http\Controllers\StockOpnameController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (auth()->check()) {
         return redirect()->route('dashboard');
     }
+
     return redirect()->route('login');
 });
 
@@ -38,40 +40,67 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Katalog Barang
-    Route::get('items/{item}/print-label', [ItemController::class, 'printLabel'])->name('items.print-label');
-    Route::resource('items', ItemController::class);
+    // Operational Write Routes (Admin & Operator only — blocked 403 for Viewer / Kepala Sekolah)
+    // Placed BEFORE wildcard {item}/{procurement}/{stockOpname} routes so /create triggers 403 for Viewer instead of 404.
+    Route::middleware('operator')->group(function () {
+        Route::get('items/create', [ItemController::class, 'create'])->name('items.create');
+        Route::post('items', [ItemController::class, 'store'])->name('items.store');
+        Route::get('items/{item}/edit', [ItemController::class, 'edit'])->name('items.edit');
+        Route::match(['put', 'patch'], 'items/{item}', [ItemController::class, 'update'])->name('items.update');
+        Route::delete('items/{item}', [ItemController::class, 'destroy'])->name('items.destroy');
 
-    // Unit Aset Ber-KIR, QR Labels & Usulan Penghapusan
+        Route::post('asset-units/{assetUnit}/condition', [AssetUnitController::class, 'updateCondition'])->name('asset_units.update-condition');
+
+        Route::get('opening-balances', [OpeningBalanceController::class, 'index'])->name('opening_balances.index');
+        Route::post('opening-balances', [OpeningBalanceController::class, 'store'])->name('opening_balances.store');
+        Route::get('opening-balances/template', [OpeningBalanceController::class, 'downloadTemplate'])->name('opening_balances.template');
+        Route::post('opening-balances/import', [OpeningBalanceController::class, 'importExcel'])->name('opening_balances.import');
+
+        Route::get('procurements/create', [ProcurementController::class, 'create'])->name('procurements.create');
+        Route::post('procurements', [ProcurementController::class, 'store'])->name('procurements.store');
+
+        Route::get('item_exits/create', [ItemExitController::class, 'create'])->name('item_exits.create');
+        Route::post('item_exits', [ItemExitController::class, 'store'])->name('item_exits.store');
+
+        Route::get('asset-mutations/create', [AssetMutationController::class, 'create'])->name('asset_mutations.create');
+        Route::post('asset-mutations', [AssetMutationController::class, 'store'])->name('asset_mutations.store');
+
+        Route::get('asset-loans/create', [AssetLoanController::class, 'create'])->name('asset_loans.create');
+        Route::post('asset-loans', [AssetLoanController::class, 'store'])->name('asset_loans.store');
+        Route::post('asset-loans/{assetLoan}/return', [AssetLoanController::class, 'returnLoan'])->name('asset_loans.return');
+
+        Route::post('stock-opnames', [StockOpnameController::class, 'store'])->name('stock_opnames.store');
+        Route::put('stock-opnames/{stockOpname}', [StockOpnameController::class, 'update'])->name('stock_opnames.update');
+
+        Route::post('/reports/archive-semester/queue', [ReportController::class, 'queueSemesterArchive'])->name('reports.archive.queue');
+    });
+
+    // Read-Only / View Routes (Admin, Operator & Viewer)
+    Route::get('items', [ItemController::class, 'index'])->name('items.index');
+    Route::get('items/{item}/print-label', [ItemController::class, 'printLabel'])->name('items.print-label');
+    Route::get('items/{item}', [ItemController::class, 'show'])->name('items.show');
+
+    Route::get('api/asset-units/search', [AssetUnitController::class, 'searchJson'])->name('api.asset_units.search');
     Route::get('asset-units', [AssetUnitController::class, 'index'])->name('asset_units.index');
     Route::get('asset-units/disposals', [AssetUnitController::class, 'disposals'])->name('asset_units.disposals');
     Route::get('qr-labels/f4-pdf', [AssetUnitController::class, 'labelsF4Pdf'])->name('asset_units.labels-f4');
     Route::get('asset-units/{assetUnit}', [AssetUnitController::class, 'show'])->name('asset_units.show');
-    Route::post('asset-units/{assetUnit}/condition', [AssetUnitController::class, 'updateCondition'])->name('asset_units.update-condition');
     Route::get('asset-units/{assetUnit}/label-thermal', [AssetUnitController::class, 'labelThermal'])->name('asset_units.label-thermal');
 
-    // Saldo Awal Aset Lama (2012-2025)
-    Route::get('opening-balances', [OpeningBalanceController::class, 'index'])->name('opening_balances.index');
-    Route::post('opening-balances', [OpeningBalanceController::class, 'store'])->name('opening_balances.store');
-    Route::get('opening-balances/template', [OpeningBalanceController::class, 'downloadTemplate'])->name('opening_balances.template');
-    Route::post('opening-balances/import', [OpeningBalanceController::class, 'importExcel'])->name('opening_balances.import');
+    Route::get('procurements', [ProcurementController::class, 'index'])->name('procurements.index');
+    Route::get('procurements/{procurement}', [ProcurementController::class, 'show'])->name('procurements.show');
 
-    // Pengadaan (Barang Masuk) & Barang Keluar (ATK/Bahan Praktik)
-    Route::resource('procurements', ProcurementController::class)->only(['index', 'create', 'store', 'show']);
-    Route::resource('item_exits', ItemExitController::class)->only(['index', 'create', 'store']);
+    Route::get('item_exits', [ItemExitController::class, 'index'])->name('item_exits.index');
 
-    // Mutasi Aset (BAST)
     Route::get('asset-mutations', [AssetMutationController::class, 'index'])->name('asset_mutations.index');
-    Route::get('asset-mutations/create', [AssetMutationController::class, 'create'])->name('asset_mutations.create');
-    Route::post('asset-mutations', [AssetMutationController::class, 'store'])->name('asset_mutations.store');
     Route::get('asset-mutations/{assetMutation}/bast', [AssetMutationController::class, 'bastPdf'])->name('asset_mutations.bast');
 
-    // Peminjaman & Pengembalian Alat
     Route::get('asset-loans', [AssetLoanController::class, 'index'])->name('asset_loans.index');
-    Route::get('asset-loans/create', [AssetLoanController::class, 'create'])->name('asset_loans.create');
-    Route::post('asset-loans', [AssetLoanController::class, 'store'])->name('asset_loans.store');
-    Route::post('asset-loans/{assetLoan}/return', [AssetLoanController::class, 'returnLoan'])->name('asset_loans.return');
     Route::get('asset-loans/{assetLoan}/receipt', [AssetLoanController::class, 'receiptPdf'])->name('asset_loans.receipt');
+
+    Route::get('stock-opnames', [StockOpnameController::class, 'index'])->name('stock_opnames.index');
+    Route::get('stock-opnames/{stockOpname}/berita-acara', [StockOpnameController::class, 'beritaAcaraPdf'])->name('stock_opnames.berita-acara');
+    Route::get('stock-opnames/{stockOpname}', [StockOpnameController::class, 'show'])->name('stock_opnames.show');
 
     // Generator KIR F4
     Route::get('kir', [KirController::class, 'index'])->name('kir.index');

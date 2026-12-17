@@ -48,5 +48,17 @@ class UserSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
+
+        User::updateOrCreate(
+            ['email' => 'kepsek@smkn3palu.sch.id'],
+            [
+                'name' => 'Kepala Sekolah (Pemantau)',
+                'username' => 'kepsek',
+                'password' => Hash::make('password'),
+                'role' => 'viewer',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
     }
 }

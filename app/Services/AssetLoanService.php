@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AssetLoan;
 use App\Models\AssetUnit;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AssetLoanService
@@ -16,40 +17,58 @@ class AssetLoanService
 
     public function createLoan(array $data, int $userId): AssetLoan
     {
-        return DB::transaction(function () use ($data, $userId) {
-            $unit = AssetUnit::with('item')->lockForUpdate()->findOrFail($data['asset_unit_id']);
+        return $this->createLoans([(int) $data['asset_unit_id']], $data, $userId)->first();
+    }
 
-            if ($unit->isBorrowed()) {
-                throw new \Exception("Unit {$unit->asset_code} ({$unit->item->name}) sedang dipinjam.");
+    /**
+     * Create single or multi-unit toolkit loans under one shared loan_number atomically.
+     *
+     * @return Collection<int, AssetLoan>
+     */
+    public function createLoans(array $unitIds, array $data, int $userId): Collection
+    {
+        $uniqueIds = array_values(array_unique(array_map('intval', $unitIds)));
+
+        return DB::transaction(function () use ($uniqueIds, $data, $userId) {
+            $loanNumber = AssetLoan::generateLoanNumber();
+            $loans = collect();
+
+            foreach ($uniqueIds as $unitId) {
+                $unit = AssetUnit::with('item')->lockForUpdate()->findOrFail($unitId);
+
+                if ($unit->isBorrowed()) {
+                    throw new \Exception("Unit {$unit->asset_code} ({$unit->item?->name}) sedang dipinjam.");
+                }
+
+                if ($unit->condition === 'HILANG') {
+                    throw new \Exception("Unit {$unit->asset_code} berstatus HILANG dan tidak dapat dipinjamkan.");
+                }
+
+                $loan = AssetLoan::create([
+                    'asset_unit_id' => $unit->id,
+                    'loan_number' => $loanNumber,
+                    'borrower_name' => $data['borrower_name'],
+                    'borrower_unit' => $data['borrower_unit'] ?? null,
+                    'purpose' => $data['purpose'] ?? null,
+                    'loan_date' => $data['loan_date'],
+                    'due_date' => $data['due_date'],
+                    'condition_before' => $unit->condition,
+                    'status' => 'dipinjam',
+                    'created_by' => $userId,
+                ]);
+
+                $unit->update(['availability_status' => 'dipinjam']);
+                $loans->push($loan);
+
+                $this->activityLogService->log(
+                    'asset.loan',
+                    "Peminjaman unit {$unit->asset_code} oleh {$data['borrower_name']} ({$loanNumber})",
+                    $loan,
+                    $userId
+                );
             }
 
-            if ($unit->condition === 'HILANG') {
-                throw new \Exception("Unit {$unit->asset_code} berstatus HILANG dan tidak dapat dipinjamkan.");
-            }
-
-            $loan = AssetLoan::create([
-                'asset_unit_id' => $unit->id,
-                'loan_number' => AssetLoan::generateLoanNumber(),
-                'borrower_name' => $data['borrower_name'],
-                'borrower_unit' => $data['borrower_unit'] ?? null,
-                'purpose' => $data['purpose'] ?? null,
-                'loan_date' => $data['loan_date'],
-                'due_date' => $data['due_date'],
-                'condition_before' => $unit->condition,
-                'status' => 'dipinjam',
-                'created_by' => $userId,
-            ]);
-
-            $unit->update(['availability_status' => 'dipinjam']);
-
-            $this->activityLogService->log(
-                'asset.loan',
-                "Peminjaman unit {$unit->asset_code} oleh {$data['borrower_name']} ({$loan->loan_number})",
-                $loan,
-                $userId
-            );
-
-            return $loan;
+            return $loans;
         });
     }
 

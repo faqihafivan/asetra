@@ -3,55 +3,42 @@
 
     <div class="space-y-6">
 
-        {{-- EXECUTIVE HERO BANNER --}}
-        <div class="relative overflow-hidden rounded-2xl bg-[#0B1120] border border-slate-800 p-6 md:p-8 shadow-sm">
-            <div class="absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 24px 24px;"></div>
-            <div class="absolute -top-16 -right-16 w-72 h-72 bg-sky-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        {{-- EXECUTIVE COMPACT COMMAND BANNER --}}
+        <div class="relative overflow-hidden rounded-2xl bg-[#0B1120] border border-slate-800 p-5 md:p-6 shadow-sm">
+            <div class="absolute inset-0 opacity-[0.06]" style="background-image: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="absolute -top-16 -right-16 w-64 h-64 bg-sky-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-            <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div class="text-white">
-                    <p class="text-sky-400 text-xs font-semibold uppercase tracking-widest mb-1.5">
+                    <p class="text-sky-400 text-[11px] font-semibold uppercase tracking-widest mb-1">
                         {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }} &bull; {{ $setting->active_semester }}
                     </p>
-                    <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight leading-tight mb-2">
+                    <h1 class="text-xl md:text-2xl font-extrabold tracking-tight leading-tight">
                         Selamat Datang, {{ Auth::user()->name }}
                     </h1>
-                    <p class="text-slate-300 text-sm max-w-xl leading-relaxed">
-                        Pusat kendali manajemen aset, inventaris ruangan (KIR F4), dokumentasi galeri, dan distribusi persediaan <strong>{{ $setting->school_name }}</strong>.
+                    <p class="text-slate-300 text-xs md:text-sm mt-1">
+                        Kendali aset, KIR F4, galeri dokumentasi, &amp; persediaan <strong>{{ $setting->school_name }}</strong>.
                     </p>
-
-                    <div class="flex flex-wrap gap-2.5 mt-5">
-                        <a href="{{ route('procurements.create') }}"
-                           class="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-slate-900 font-bold text-xs rounded-xl shadow hover:bg-slate-100 transition active:scale-95">
-                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                            Catat Pengadaan
-                        </a>
-                        <a href="{{ route('asset_mutations.create') }}"
-                           class="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/15 text-white font-semibold text-xs rounded-xl hover:bg-white/15 transition">
-                            Mutasi Aset (BAST)
-                        </a>
-                        <a href="{{ route('kir.index') }}"
-                           class="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/15 text-white font-semibold text-xs rounded-xl hover:bg-white/15 transition">
-                            Cetak KIR F4
-                        </a>
-                        <a href="{{ route('item_exits.create') }}"
-                           class="inline-flex items-center gap-2 px-4 py-2.5 bg-white/10 border border-white/15 text-white font-semibold text-xs rounded-xl hover:bg-white/15 transition">
-                            Catat ATK / Bahan Keluar
-                        </a>
-                    </div>
                 </div>
 
-                <div class="hidden lg:flex shrink-0 items-center justify-center">
-                    <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10">
-                        <svg viewBox="0 0 180 130" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-40 h-auto">
-                            <rect x="12" y="72" width="46" height="44" rx="6" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.4)" stroke-width="1.5"/>
-                            <rect x="67" y="54" width="46" height="62" rx="6" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.25)" stroke-width="1.5"/>
-                            <rect x="122" y="34" width="46" height="82" rx="6" fill="rgba(16,185,129,0.16)" stroke="rgba(16,185,129,0.45)" stroke-width="1.5"/>
-                            <path d="M26 52 L88 30 L145 16" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/>
-                            <circle cx="145" cy="16" r="5" fill="#38BDF8"/>
-                            <line x1="6" y1="116" x2="174" y2="116" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
-                        </svg>
-                    </div>
+                <div class="flex flex-wrap gap-2 shrink-0">
+                    <a href="{{ route('procurements.create') }}"
+                       class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white text-slate-900 font-bold text-xs rounded-xl shadow hover:bg-slate-100 transition active:scale-95">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                        Catat Pengadaan
+                    </a>
+                    <a href="{{ route('asset_mutations.create') }}"
+                       class="inline-flex items-center px-3.5 py-2 bg-white/10 border border-white/15 text-white font-semibold text-xs rounded-xl hover:bg-white/15 transition">
+                        Mutasi Aset (BAST)
+                    </a>
+                    <a href="{{ route('kir.index') }}"
+                       class="inline-flex items-center px-3.5 py-2 bg-white/10 border border-white/15 text-white font-semibold text-xs rounded-xl hover:bg-white/15 transition">
+                        Cetak KIR F4
+                    </a>
+                    <a href="{{ route('item_exits.create') }}"
+                       class="inline-flex items-center px-3.5 py-2 bg-white/10 border border-white/15 text-white font-semibold text-xs rounded-xl hover:bg-white/15 transition">
+                        Catat ATK / Bahan Keluar
+                    </a>
                 </div>
             </div>
         </div>

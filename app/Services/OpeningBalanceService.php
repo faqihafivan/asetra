@@ -60,8 +60,6 @@ class OpeningBalanceService
                 $units->push($unit);
             }
 
-            $item->increment('stock', $quantity);
-
             if ($photo) {
                 $this->mediaGalleryService->storePhoto(
                     $photo,

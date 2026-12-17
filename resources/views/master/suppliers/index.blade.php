@@ -5,12 +5,12 @@
         <!-- Breadcrumbs & Action -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Master Data / Supplier</p>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Daftar Supplier</h1>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Master Data / Supplier</p>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">Daftar Supplier</h1>
             </div>
             <div>
-                <a href="{{ route('suppliers.create') }}" class="inline-flex items-center px-4 py-2 bg-blue-600 border border-transparent rounded-lg font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:bg-blue-700 active:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition ease-in-out duration-150 shadow-sm">
-                    <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <a href="{{ route('suppliers.create') }}" class="inline-flex items-center px-4 py-2 bg-slate-900 dark:bg-sky-600 rounded-xl font-semibold text-xs text-white hover:bg-slate-800 dark:hover:bg-sky-500 transition shadow-sm">
+                    <svg class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
                     Tambah Supplier
@@ -19,22 +19,22 @@
         </div>
 
         <!-- Table Card -->
-        <div class="bg-white dark:bg-gray-800 shadow rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700">
+        <div class="bg-white dark:bg-slate-900 shadow-sm rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
             <!-- Search & Filters -->
-            <div class="p-5 border-b border-gray-200 dark:border-gray-700">
-                <form action="{{ route('suppliers.index') }}" method="GET" class="flex items-center">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-800">
+                <form action="{{ route('suppliers.index') }}" method="GET" class="flex flex-wrap items-center gap-2">
                     <div class="relative w-full max-w-sm">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-gray-400">
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </div>
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, email, kontak..." class="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500">
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama, email, kontak..." class="block w-full pl-9 pr-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-sm bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:ring-2 focus:ring-sky-500">
                     </div>
                     @if(request('search'))
-                        <a href="{{ route('suppliers.index') }}" class="ml-2 px-3 py-2 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">Reset</a>
+                        <a href="{{ route('suppliers.index') }}" class="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700">Reset</a>
                     @endif
-                    <button type="submit" class="ml-2 inline-flex items-center px-3.5 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition">
+                    <button type="submit" class="inline-flex items-center px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
                         Cari
                     </button>
                 </form>
@@ -43,7 +43,7 @@
             <!-- Table -->
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                    <thead class="bg-gray-50 dark:bg-gray-700/50">
+                    <thead class="bg-slate-50/80 dark:bg-slate-800/60">
                         <tr>
                             <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-16">No</th>
                             <th scope="col" class="px-6 py-3.5 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nama Supplier</th>
@@ -54,7 +54,7 @@
                             <th scope="col" class="px-6 py-3.5 text-right text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-32">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
                         @forelse($suppliers as $index => $supplier)
                             <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-700/20 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
@@ -96,8 +96,8 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-                                    Tidak ada data supplier yang ditemukan.
+                                <td colspan="7">
+                                    <x-empty-state title="Tidak ada data supplier" description="Tambahkan supplier rekanan pengadaan sekolah." :actionUrl="route('suppliers.create')" actionLabel="Tambah Supplier" />
                                 </td>
                             </tr>
                         @endforelse

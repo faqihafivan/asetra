@@ -4,10 +4,10 @@
     <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Inventaris Aset / Saldo Awal Eksisting (2012–2025)</p>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white mt-1">Input Saldo Awal &amp; Import Excel Aset Lama</h1>
+                <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Inventaris Aset / Saldo Awal Eksisting (2012–2025)</p>
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-0.5">Input Saldo Awal &amp; Import Excel Aset Lama</h1>
             </div>
-            <a href="{{ route('opening_balances.template') }}" class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold uppercase shadow-sm">
+            <a href="{{ route('opening_balances.template') }}" class="inline-flex items-center px-4 py-2 bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-50 text-emerald-700 dark:text-emerald-300 rounded-xl text-xs font-semibold shadow-sm transition">
                 Unduh Template Excel Saldo Awal
             </a>
         </div>
@@ -143,7 +143,7 @@
                                 <td class="px-4 py-3 text-xs text-gray-500">{{ $unit->creator?->name ?? '-' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="px-4 py-8 text-center text-gray-400">Belum ada unit saldo awal.</td></tr>
+                            <tr><td colspan="6"><x-empty-state title="Belum ada unit saldo awal" description="Tambahkan saldo awal aset lama secara manual atau melalui import Excel." /></td></tr>
                         @endforelse
                     </tbody>
                 </table>

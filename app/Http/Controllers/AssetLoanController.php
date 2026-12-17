@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ReturnAssetLoanRequest;
+use App\Http\Requests\StoreAssetLoanRequest;
 use App\Models\AssetLoan;
 use App\Models\AssetUnit;
+use App\Models\Location;
 use App\Models\SchoolSetting;
 use App\Services\AssetLoanService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -37,53 +40,51 @@ class AssetLoanController extends Controller
 
     public function create(Request $request): View
     {
-        $units = AssetUnit::with(['item', 'location'])
-            ->where('availability_status', 'tersedia')
-            ->where('condition', '!=', 'HILANG')
-            ->orderBy('asset_code')
-            ->get();
-        $selectedUnitId = $request->query('unit_id');
+        $locations = Location::orderBy('name')->get();
+        $selectedUnitIds = collect((array) old('asset_unit_ids', $request->query('unit_id') ? [$request->query('unit_id')] : []))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->values();
 
-        return view('asset_loans.create', compact('units', 'selectedUnitId'));
+        $initialSelectedUnits = $selectedUnitIds->isNotEmpty()
+            ? AssetUnit::with(['item', 'location'])
+                ->whereIn('id', $selectedUnitIds)
+                ->get()
+                ->map(fn (AssetUnit $u) => [
+                    'id' => $u->id,
+                    'asset_code' => $u->asset_code,
+                    'item_name' => $u->item?->name ?? '-',
+                    'brand_model' => trim(($u->item?->brand ?? '') . ' ' . ($u->item?->model_type ?? '')),
+                    'location_name' => $u->location?->name ?? '-',
+                    'condition' => $u->condition,
+                ])
+                ->values()
+            : collect();
+
+        return view('asset_loans.create', compact('locations', 'initialSelectedUnits'));
     }
 
-    public function store(Request $request, AssetLoanService $service): RedirectResponse
+    public function store(StoreAssetLoanRequest $request, AssetLoanService $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'asset_unit_id' => 'required|exists:asset_units,id',
-            'borrower_name' => 'required|string|max:255',
-            'borrower_unit' => 'nullable|string|max:255',
-            'purpose' => 'nullable|string',
-            'loan_date' => 'required|date',
-            'due_date' => 'required|date|after_or_equal:loan_date',
-        ], [
-            'asset_unit_id.required' => 'Unit alat wajib dipilih.',
-            'borrower_name.required' => 'Nama peminjam wajib diisi.',
-            'loan_date.required' => 'Tanggal pinjam wajib diisi.',
-            'due_date.required' => 'Tanggal batas pengembalian wajib diisi.',
-            'due_date.after_or_equal' => 'Batas pengembalian harus sama atau setelah tanggal pinjam.',
-        ]);
+        $validated = $request->validated();
+        $unitIds = !empty($validated['asset_unit_ids'])
+            ? $validated['asset_unit_ids']
+            : [$validated['asset_unit_id']];
 
         try {
-            $loan = $service->createLoan($validated, Auth::id());
+            $loans = $service->createLoans($unitIds, $validated, Auth::id());
+            $loanNumber = $loans->first()?->loan_number;
 
             return redirect()->route('asset_loans.index')
-                ->with('success', "Peminjaman berhasil dicatat dengan nomor: {$loan->loan_number}.");
+                ->with('success', "Peminjaman {$loans->count()} alat berhasil dicatat dengan nomor: {$loanNumber}.");
         } catch (\Throwable $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
     }
 
-    public function returnLoan(Request $request, AssetLoan $assetLoan, AssetLoanService $service): RedirectResponse
+    public function returnLoan(ReturnAssetLoanRequest $request, AssetLoan $assetLoan, AssetLoanService $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'condition_after' => 'required|in:B,KB,RB,HILANG',
-            'notes' => 'nullable|string',
-            'photo' => 'nullable|required_if:condition_after,RB|image|mimes:jpeg,png,jpg,webp|mimetypes:image/jpeg,image/png,image/webp|max:5120',
-        ], [
-            'condition_after.required' => 'Kondisi alat saat kembali wajib dipilih.',
-            'photo.required_if' => 'Foto bukti wajib diunggah apabila alat dikembalikan dalam kondisi Rusak Berat (RB).',
-        ]);
+        $validated = $request->validated();
 
         try {
             $service->returnLoan(
@@ -103,10 +104,18 @@ class AssetLoanController extends Controller
 
     public function receiptPdf(AssetLoan $assetLoan)
     {
-        $assetLoan->load(['assetUnit.item', 'assetUnit.location', 'creator', 'returner']);
+        $loans = AssetLoan::with(['assetUnit.item', 'assetUnit.location', 'creator', 'returner'])
+            ->where('loan_number', $assetLoan->loan_number)
+            ->orderBy('id')
+            ->get();
+
+        if ($loans->isEmpty()) {
+            $loans = collect([$assetLoan->load(['assetUnit.item', 'assetUnit.location', 'creator', 'returner'])]);
+        }
+
         $setting = SchoolSetting::current();
 
-        $pdf = Pdf::loadView('asset_loans.receipt_pdf', compact('assetLoan', 'setting'))
+        $pdf = Pdf::loadView('asset_loans.receipt_pdf', compact('assetLoan', 'loans', 'setting'))
             ->setPaper('a5', 'portrait');
 
         return $pdf->stream("Struk_Pinjam_{$assetLoan->loan_number}.pdf");

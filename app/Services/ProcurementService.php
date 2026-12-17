@@ -111,8 +111,10 @@ class ProcurementService
                     }
                 }
 
-                // Increment aggregate stock for all types
-                $item->increment('stock', $quantity);
+                // Increment aggregate stock only for consumables (ATK & Bahan Praktik); Aset truth lives in asset_units
+                if ($item->isConsumable()) {
+                    $item->increment('stock', $quantity);
+                }
 
                 // Auto-generate individual asset units when item_type === 'aset'
                 if ($item->isAsset()) {

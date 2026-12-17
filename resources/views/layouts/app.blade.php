@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" x-data="{ darkMode: false }" :class="{ 'dark': darkMode }">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" x-data="{ darkMode: $persist(false).as('asetra-dark-mode') }" :class="{ 'dark': darkMode }">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +7,13 @@
 
         <title>{{ config('app.name', 'ASETRA') }} — SMKN 3 Palu</title>
 
+        <script>
+            try {
+                if (localStorage.getItem('asetra-dark-mode') === 'true') {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         <style>
             body {
@@ -85,11 +92,20 @@
                             <span class="ml-3" :class="sidebarCollapsed ? 'hidden' : ''">Unit Aset &amp; QR</span>
                         </a>
 
+                        @if(Auth::user()->canOperate())
                         <a href="{{ route('opening_balances.index') }}"
                            class="{{ $desktopLinkBase }} {{ request()->routeIs('opening_balances.*') ? $desktopActive : $desktopIdle }}"
                            :class="sidebarCollapsed ? 'justify-center' : ''" title="Saldo Awal Lama">
                             <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7v8a2 2 0 002 2h6M8 7V5a2 2 0 012-2h4.586a1 1 0 01.707.293l4.414 4.414a1 1 0 01.293.707V15a2 2 0 01-2 2h-2M8 7H6a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2v-2" /></svg>
                             <span class="ml-3" :class="sidebarCollapsed ? 'hidden' : ''">Saldo Awal Lama</span>
+                        </a>
+                        @endif
+
+                        <a href="{{ route('stock_opnames.index') }}"
+                           class="{{ $desktopLinkBase }} {{ request()->routeIs('stock_opnames.*') ? $desktopActive : $desktopIdle }}"
+                           :class="sidebarCollapsed ? 'justify-center' : ''" title="Stock Opname (Audit)">
+                            <svg class="h-4.5 w-4.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+                            <span class="ml-3" :class="sidebarCollapsed ? 'hidden' : ''">Stock Opname</span>
                         </a>
 
                         <p class="px-3 pt-3 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-500" :class="sidebarCollapsed ? 'hidden' : 'block'">Transaksi</p>
@@ -215,7 +231,10 @@
                         <a href="{{ route('dashboard') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('dashboard') ? $desktopActive : $desktopIdle }}">Dashboard</a>
                         <a href="{{ route('items.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('items.*') ? $desktopActive : $desktopIdle }}">Katalog Barang</a>
                         <a href="{{ route('asset_units.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('asset_units.*') ? $desktopActive : $desktopIdle }}">Unit Aset &amp; QR</a>
-                        <a href="{{ route('opening_balances.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('opening_balances.*') ? $desktopActive : $desktopIdle }}">Saldo Awal Lama</a>
+                        @if(Auth::user()->canOperate())
+                            <a href="{{ route('opening_balances.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('opening_balances.*') ? $desktopActive : $desktopIdle }}">Saldo Awal Lama</a>
+                        @endif
+                        <a href="{{ route('stock_opnames.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('stock_opnames.*') ? $desktopActive : $desktopIdle }}">Stock Opname</a>
                         <a href="{{ route('procurements.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('procurements.*') ? $desktopActive : $desktopIdle }}">Pengadaan (Masuk)</a>
                         <a href="{{ route('item_exits.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('item_exits.*') ? $desktopActive : $desktopIdle }}">ATK &amp; Bahan Keluar</a>
                         <a href="{{ route('asset_mutations.index') }}" class="{{ $desktopLinkBase }} {{ request()->routeIs('asset_mutations.*') ? $desktopActive : $desktopIdle }}">Mutasi Aset (BAST)</a>
@@ -259,7 +278,18 @@
                         @endif
                     </div>
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <!-- Dark Mode Toggle -->
+                        <button type="button" @click="darkMode = !darkMode" aria-label="Ubah mode tampilan terang atau gelap" title="Mode Terang / Gelap"
+                                class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 focus:outline-none transition">
+                            <svg x-show="!darkMode" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                            </svg>
+                            <svg x-show="darkMode" x-cloak class="h-5 w-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                        </button>
+
                         <!-- Notifications Dropdown -->
                         <div x-data="{ notificationsOpen: false }" class="relative">
                             <button @click="notificationsOpen = !notificationsOpen" aria-label="Buka notifikasi stok menipis"
