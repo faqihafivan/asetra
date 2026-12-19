@@ -1,0 +1,97 @@
+========================================================================
+PAKET PANDUAN PENGGUNAAN SISTEM — ASETRA v2.2
+SMK Negeri 3 Palu (Asset, Inventory & KIR Management System)
+Semester Aktif: Ganjil 2026/2027
+========================================================================
+
+Halo Bapak/Ibu Bendahara & Tim Sarpras SMKN 3 Palu,
+
+Seluruh dokumen panduan dan video demo sistem telah disatukan dalam
+folder ini agar mudah dipelajari, disimpan, atau diunggah ke Synology
+Drive sekolah.
+
+------------------------------------------------------------------------
+1. ISI FOLDER (3 FILE BERURUTAN)
+------------------------------------------------------------------------
+01_Buku_Panduan_ASETRA_SMKN3_Palu.pdf
+   Buku panduan lengkap (A4, siap cetak) berisi 9 bab: gambaran umum,
+   login, katalog & saldo awal, pengadaan multi-sumber-dana (fokus
+   Bendahara), ATK keluar, mutasi BAST, peminjaman alat, stock opname,
+   cetak KIR F4, laporan semester & paket arsip Synology Drive, menu
+   admin, backup ZIP, serta indeks babak video dan FAQ.
+
+02_Video_Panduan_ASETRA_1080p.mp4
+   Video rekaman panduan langsung (Full HD 1920x1080, MP4 H.264 ringan
+   ~9,1 MB) sepanjang 11 babak yang memperagakan seluruh alur utama mulai
+   dari Login sampai Cetak KIR F4, Laporan, Galeri Foto, dan Mode Gelap.
+
+03_Catatan_Akses_dan_Cara_Putar.txt
+   File catatan singkat yang sedang Bapak/Ibu baca ini.
+
+------------------------------------------------------------------------
+2. CARA MEMBUKA PDF & MEMUTAR VIDEO (.MP4)
+------------------------------------------------------------------------
+A. Membuka Buku Panduan (PDF):
+   Klik dua kali file 01_Buku_Panduan_ASETRA_SMKN3_Palu.pdf. File akan
+   terbuka di PDF viewer bawaan, Google Chrome, Microsoft Edge, atau
+   Adobe Acrobat Reader dan siap dicetak di kertas A4.
+
+B. Memutar Video Panduan (.MP4) — Tanpa Perlu Internet:
+   File video sudah dikompres ke format universal MP4 (H.264) sehingga
+   bisa langsung diputar dengan klik dua kali di:
+   - Windows Media Player / Films & TV / Photos
+   - HP Android & iPhone (termasuk langsung kirim lewat WhatsApp)
+   - Google Chrome, Microsoft Edge, atau VLC Media Player
+
+   Format MP4 (H.264, 1920x1080) menjaga teks tabel & tombol tetap tajam
+   dengan ukuran sangat ringan (~9,1 MB).
+
+------------------------------------------------------------------------
+3. ALAMAT AKSES & AKUN DEMO (UNTUK UJI COBA / PELATIHAN)
+------------------------------------------------------------------------
+Alamat Uji Coba Lokal (saat server demo aktif):
+  http://127.0.0.1:8089/login
+
+Alamat Server Sekolah (Proxmox VE LAN):
+  Sesuaikan dengan IP statis server lokal SMKN 3 Palu,
+  contoh: http://192.168.1.xxx/login
+
+Akun Demo Terdaftar (dapat login memakai Email atau Username):
+  1) Admin Sarpras (Akses Penuh + Menu Admin)
+     Email    : admin@smkn3palu.sch.id
+     Username : admin
+     Sandi    : password
+
+  2) Operator Gudang 1 (Operasional Harian)
+     Email    : operator1@smkn3palu.sch.id
+     Username : operator1
+     Sandi    : password
+
+  3) Operator Gudang 2 (Operasional Harian)
+     Email    : operator2@smkn3palu.sch.id
+     Username : operator2
+     Sandi    : password
+
+  4) Kepala Sekolah (Mode Pemantau / Read-Only)
+     Email    : kepsek@smkn3palu.sch.id
+     Username : kepsek
+     Sandi    : password
+
+PENTING:
+Demi keamanan, segera ubah seluruh kata sandi akun demo di atas melalui
+menu "Manajemen Admin -> Akun Petugas" saat sistem mulai digunakan
+secara resmi untuk data inventaris asli sekolah.
+
+------------------------------------------------------------------------
+4. CATATAN ARSIP SYNOLOGY DRIVE
+------------------------------------------------------------------------
+Di akhir setiap semester, petugas cukup membuka menu "Laporan & Ekspor"
+lalu menekan tombol "Unduh Paket Arsip Semester (ZIP)". Seluruh PDF
+KIR F4 per ruangan, laporan PDF, dan laporan Excel (.xlsx) beserta
+rekapitulasi Sumber Dana (BOSP/BOSDA/DAK/HIBAH) akan terunduh dalam
+satu struktur folder rapi yang siap diunggah ke Synology Drive sekolah.
+
+========================================================================
+Diterbitkan untuk keperluan serah terima & pelatihan ASETRA v2.2
+SMK Negeri 3 Palu — Kota Palu
+========================================================================

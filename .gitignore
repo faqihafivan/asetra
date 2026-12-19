@@ -28,3 +28,6 @@ Thumbs.db
 /.agents
 /graphify-out
 /converter
+/demo-recordings
+/test-results
+/playwright-report
